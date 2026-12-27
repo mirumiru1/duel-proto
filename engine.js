@@ -1,0 +1,116 @@
+/* 카드 대전 규칙 + 컴퓨터 AI. 화면 없이 동작 (브라우저·node 공용) */
+(function(root){
+const MAXF=5, MAXCOST=10, MAXHAND=10, LIFE=20, FACE=.8;   /* FACE: 컴퓨터가 유니트 교환 대신 라이프를 치는 정도 */
+const TXT={dmg:n=>`상대 유니트 하나에 피해 ${n}`,dmgAll:n=>`상대 모든 유니트에 피해 ${n}`,face:n=>`상대 라이프 -${n}`,heal:n=>`내 라이프 +${n}`,
+ draw:n=>`카드 ${n}장 뽑기`,buffAll:n=>`다른 내 유니트 전부 AP +${n}`,guardAll:n=>`다른 내 유니트 전부 DP +${n}`,healAll:n=>`내 유니트 전부 HP ${n} 회복`,
+ weaken:n=>`상대 유니트 하나 AP -${n}`,freeze:()=>`상대 유니트 하나 빙결`,mill:n=>`상대 덱 위 ${n}장 버리기`,revive:()=>`버린 더미의 유니트 1장을 손으로`,
+ destroy:()=>`상대 유니트 하나 파괴`,cost:n=>`이번 턴 코스트 +${n}`,loss:n=>`내 라이프 -${n}`,buff:n=>`내 유니트 하나 AP +${n}`};
+const TRG={S:'소환할 때',D:'죽을 때',A:'공격할 때',T:'내 턴 시작마다'};
+function text(c){
+  const o=[]; if(c.k&&c.k.length)o.push(c.k.join(', '));
+  if(c.coin){const p=[];if(c.coin.ap)p.push(`AP ${c.coin.ap>0?'+':''}${c.coin.ap}`);if(c.coin.dp)p.push(`DP ${c.coin.dp>0?'+':''}${c.coin.dp}`);if(c.coin.self)p.push(`자신에게 피해 ${c.coin.self}`);
+    o.push(`코인 ${c.coin.n}개: 앞면마다 ${p.join(', ')}`);}
+  if(c.up){const p=[];for(const s of['ap','dp','hp'])if(c.up[s])p.push(`${s.toUpperCase()} +${c.up[s]}`);if(c.up.k)p.push(...c.up.k);o.push(`장착한 유니트: ${p.join(', ')}`);}
+  if(c.aura){const p=[];for(const s of['ap','dp'])if(c.aura[s])p.push(`${s.toUpperCase()} ${c.aura[s]>0?'+':''}${c.aura[s]}`);
+    o.push(`${c.kind==='지형'?`양쪽의 ${c.el} 유니트`:c.aura.foe?'상대 유니트 전부':c.aura.el?`내 ${c.el} 유니트`:'내 유니트 전부'}: ${p.join(', ')}`);}
+  for(const e of c.fx||[])o.push((c.kind==='유니트'||e.t==='T'?TRG[e.t]+' ':'')+TXT[e.a](e.n));
+  return o.join('. ')+(o.length?'.':'');
+}
+function rng(seed){let s=seed>>>0;return()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const has=(u,k)=>u.c.k&&u.c.k.includes(k)||u.items.some(i=>i.up.k&&i.up.k.includes(k));
+class Game{
+  constructor(d0,d1,seed,log){this.r=rng(seed);this.log=log||(()=>{});this.p=[d0,d1].map(d=>({life:LIFE,deck:this.shuffle(d.slice()),hand:[],field:[],ench:[],grave:[],max:0,cost:0}));
+    this.terrain=null;this.turn=0;this.cur=0;this.win=null;this.uid=0;for(let i=0;i<2;i++)for(let k=0;k<5+i;k++)this.draw(i);}
+  shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(this.r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+  draw(i){const p=this.p[i];if(!p.deck.length){this.end(1-i,'덱');return}const c=p.deck.pop();if(p.hand.length<MAXHAND)p.hand.push(c);else p.grave.push(c)}
+  end(w,why){if(this.win===null){this.win=w;this.why=why}}
+  life(i,n){const p=this.p[i];p.life=Math.min(LIFE,p.life+n);if(p.life<=0)this.end(1-i,'라이프')}
+  aura(u,i,s){let v=0;if(this.terrain&&this.terrain.el===u.c.el)v+=this.terrain.aura[s]||0;
+    for(const e of this.p[i].ench)if(e.aura&&!e.aura.foe&&(!e.aura.el||e.el===u.c.el))v+=e.aura[s]||0;
+    for(const e of this.p[1-i].ench)if(e.aura&&e.aura.foe)v+=e.aura[s]||0;return v}
+  ap(u,i){let v=u.c.ap+u.ap+this.aura(u,i,'ap');for(const t of u.items)v+=t.up.ap||0;if(u.items.length&&has(u,'장비숙련'))v++;
+    if(has(u,'무리'))v+=Math.min(3,this.p[i].field.filter(x=>x!==u&&x.c.el===u.c.el).length);return Math.max(0,v)}
+  dp(u,i){let v=u.c.dp+u.dp+this.aura(u,i,'dp');for(const t of u.items)v+=t.up.dp||0;if(u.items.length&&has(u,'장비숙련'))v++;return Math.max(0,v)}
+  start(){const i=this.cur,p=this.p[i];this.turn++;p.max=Math.min(MAXCOST,p.max+1);p.cost=p.max+(this.turn===2||this.turn===4?1:0);
+    for(const u of p.field){u.ready=true;u.hits=0;if(u.frozen>0){u.ready=false;u.frozen--}if(has(u,'재생'))u.hp=Math.min(u.max,u.hp+1)}
+    this.draw(i);if(this.win!==null)return;
+    for(const e of p.ench)for(const f of e.fx||[])if(f.t==='T')this.fx(f,i);
+    for(const u of p.field.slice())for(const f of u.c.fx||[])if(f.t==='T'&&this.win===null)this.fx(f,i,u)}
+  best(i,score){let b=null,s=-1e9;for(const u of this.p[i].field){const v=score(u);if(v>s){s=v;b=u}}return b}
+  worth(u,i){return this.ap(u,i)*1.2+this.dp(u,i)*1.5+u.hp+(u.c.fx||[]).length}
+  auto(a,n,i){const o=1-i;                                      /* 대상을 안 고르면 가장 좋은 대상 */
+    if(a==='dmg')return this.best(o,u=>u.hp<=n&&!u.shield?100+this.worth(u,o):this.worth(u,o)*.3-u.hp-(u.shield?5:0));
+    if(a==='weaken'||a==='freeze')return this.best(o,u=>this.ap(u,o)-(a==='freeze'?u.frozen*9:0));
+    if(a==='destroy')return this.best(o,u=>this.worth(u,o));if(a==='buff')return this.best(i,u=>this.worth(u,i)+(u.ready?3:0));return null}
+  fx(f,i,self,tg){const p=this.p[i],o=1-i,n=f.n,t=TARGET.includes(f.a)?(tg&&this.p[f.a==='buff'?i:o].field.includes(tg)?tg:this.auto(f.a,n,i)):null;
+    if(TARGET.includes(f.a)&&!t)return;
+    switch(f.a){
+      case'dmg':this.hurt(t,o,n);break;case'dmgAll':for(const u of this.p[o].field.slice())this.hurt(u,o,n);break;
+      case'face':this.life(o,-n);break;case'heal':this.life(i,n);break;case'loss':this.life(i,-n);break;
+      case'draw':for(let k=0;k<n&&this.win===null;k++)this.draw(i);break;
+      case'buffAll':for(const u of p.field)if(u!==self)u.ap+=n;break;case'guardAll':for(const u of p.field)if(u!==self)u.dp+=n;break;
+      case'healAll':for(const u of p.field)u.hp=Math.min(u.max,u.hp+n);break;case'weaken':t.ap-=n;break;
+      case'freeze':t.frozen=Math.max(t.frozen,1);t.ready=false;break;case'mill':this.p[o].grave.push(...this.p[o].deck.splice(-n));break;
+      case'revive':{let b=-1;p.grave.forEach((c,k)=>{if(c.kind==='유니트'&&(b<0||c.cost>p.grave[b].cost))b=k});if(b>=0&&p.hand.length<MAXHAND)p.hand.push(p.grave.splice(b,1)[0]);break}
+      case'destroy':this.kill(t,o);break;case'cost':p.cost+=n;break;case'buff':t.ap+=n;break}
+  }
+  hurt(u,i,n){if(u.dead||n<=0)return 0;if(u.shield){u.shield=false;return 0}u.hp-=n;if(u.hp<=0)this.kill(u,i);return n}
+  kill(u,i){if(u.dead)return;u.dead=true;const p=this.p[i],k=p.field.indexOf(u);if(k>=0)p.field.splice(k,1);p.grave.push(u.c,...u.items);for(const f of u.c.fx||[])if(f.t==='D')this.fx(f,i,u)}
+  can(i,c){const p=this.p[i];if(i!==this.cur||this.win!==null||c.cost>p.cost)return false;
+    if(c.kind==='유니트')return p.field.length<MAXF;if(c.kind==='아이템')return p.field.some(u=>u.items.length<2);if(c.kind==='인첸트')return p.ench.length<3&&!p.ench.some(e=>e.id===c.id);
+    if(c.kind==='지형')return!this.terrain||this.terrain.id!==c.id;return true}
+  play(i,h,tg){const p=this.p[i],c=p.hand[h];if(!c||!this.can(i,c))return false;
+    if(c.kind==='아이템'&&(!tg||!p.field.includes(tg)||tg.items.length>1)){tg=null;let b=-1;for(const u of p.field)if(u.items.length<2){const v=this.worth(u,i)+(u.ready?3:0);if(v>b){b=v;tg=u}}}
+    p.hand.splice(h,1);p.cost-=c.cost;this.log(i,'play',c);
+    if(c.kind==='유니트'){const u={c,uid:++this.uid,hp:c.hp,max:c.hp,ap:0,dp:0,items:[],frozen:0,hits:0,ready:!!(c.k&&c.k.includes('속공')),shield:!!(c.k&&c.k.includes('보호막'))};p.field.push(u);
+      for(const f of c.fx||[])if(f.t==='S'&&this.win===null)this.fx(f,i,u,tg)}
+    else if(c.kind==='아이템'){tg.items.push(c);if(c.up.hp){tg.hp+=c.up.hp;tg.max+=c.up.hp}if(c.up.k){if(c.up.k.includes('보호막'))tg.shield=true;if(c.up.k.includes('속공')&&!tg.frozen&&!tg.hits)tg.ready=true}}
+    else if(c.kind==='마법'){for(const f of c.fx)if(this.win===null)this.fx(f,i,null,tg);p.grave.push(c)}
+    else if(c.kind==='인첸트')p.ench.push(c);else{if(this.terrain)this.p[this.terrainBy].grave.push(this.terrain);this.terrain=c;this.terrainBy=i}
+    return true}
+  targets(i){const f=this.p[1-i].field,g=f.filter(u=>has(u,'수호'));return g.length?g:f}
+  mulligan(i,idx){const p=this.p[i],out=idx.map(k=>p.hand[k]).filter(Boolean);p.hand=p.hand.filter((c,k)=>!idx.includes(k));p.deck.push(...out);this.shuffle(p.deck);for(let k=0;k<out.length;k++)this.draw(i);return out.length}   /* 시작 손패 교체: start() 전에 한 번 */
+  canFace(i){return!this.p[1-i].field.some(u=>has(u,'수호'))}                     /* 상대에 수호가 없으면 라이프를 바로 공격할 수 있음 (v0.2) */
+  flip(u){const c=u.c.coin;let h=0;if(c)for(let k=0;k<c.n;k++)if(this.r()<.5)h++;return h}
+  attack(i,u,t){if(this.win!==null||i!==this.cur||!u.ready||u.dead)return false;const o=1-i,l=this.targets(i);if(t?!l.includes(t):!this.canFace(i))return false;
+    u.hits++;u.ready=has(u,'연격')&&u.hits<2;for(const f of u.c.fx||[])if(f.t==='A'&&this.win===null)this.fx(f,i,u);if(u.dead||this.win!==null)return true;
+    const c=u.c.coin||{},h=this.flip(u);let a=Math.max(0,this.ap(u,i)+h*(c.ap||0));const d=Math.max(0,this.dp(u,i)+h*(c.dp||0));let deal=0;u.heads=h;
+    if(!t){deal=a;this.life(o,-a);this.log(i,'face',u,a)}
+    else if(!t.dead){const c2=t.c.coin||{},h2=this.flip(t),a2=Math.max(0,this.ap(t,o)+h2*(c2.ap||0)),d2=has(u,'관통')?0:Math.max(0,this.dp(t,o)+h2*(c2.dp||0));t.heads=h2;
+      deal=a?Math.max(1,a-d2):0;const back=a2?Math.max(1,a2-(has(t,'관통')?0:d)):0,was=t.dead;this.log(i,'fight',u,t,deal,back);
+      deal=this.hurt(t,o,deal);const got=this.hurt(u,i,back);if(has(t,'흡혈'))this.life(o,got);if(c2.self&&h2)this.hurt(t,o,h2*c2.self)}
+    if(has(u,'흡혈'))this.life(i,deal);if(c.self&&h)this.hurt(u,i,h*c.self);return true}
+  next(){this.cur=1-this.cur;this.start()}
+}
+const TARGET=['dmg','weaken','freeze','destroy','buff'];
+/* ---------- 컴퓨터 ---------- 0 쉬움 · 1 보통 · 2 어려움 */
+function evalState(g,i){if(g.win!==null)return g.win===i?1e4:-1e4;const s=j=>{const p=g.p[j];let v=p.life*.55+p.hand.length*1.6+Math.min(p.deck.length,10)*.4+p.ench.length*2;for(const u of p.field)v+=g.worth(u,j)+(u.shield?2:0)+(u.frozen?-2:0);return v};return s(i)-s(1-i)}
+function clone(g,seed){const n=Object.create(Game.prototype);n.r=rng(seed);n.log=()=>{};n.p=g.p.map(p=>({...p,deck:p.deck.slice(),hand:p.hand.slice(),ench:p.ench.slice(),grave:p.grave.slice(),field:p.field.map(u=>({...u,items:u.items.slice()}))}));
+  for(const k of['terrain','terrainBy','turn','cur','win','uid'])n[k]=g[k];return n}
+function expect(g,i,u,t){const o=1-i,A=(x,j)=>g.ap(x,j)+(x.c.coin?x.c.coin.n*.5*(x.c.coin.ap||0):0),D=(x,j)=>g.dp(x,j)+(x.c.coin?x.c.coin.n*.5*(x.c.coin.dp||0):0);
+  const a=t.shield?0:Math.max(1,A(u,i)-(has(u,'관통')?0:D(t,o))),b=u.shield||!A(t,o)?0:Math.max(1,A(t,o)-(has(t,'관통')?0:D(u,i)));
+  const wt=g.worth(t,o),wu=g.worth(u,i);return(a>=t.hp?wt+2:wt*.5*a/t.hp)-(b>=u.hp?wu:wu*.4*b/u.hp)+(t.shield?1:0)}
+function cardScore(g,i,c){const o=1-i,f=g.p[o].field,m=g.p[i].field;
+  if(c.kind==='유니트')return 3+c.cost*2;if(c.kind==='아이템')return 2+c.cost*1.6;if(c.kind==='인첸트')return m.length>1||c.fx?3+c.cost*1.5:1;
+  if(c.kind==='지형'){const n=m.filter(u=>u.c.el===c.el).length-f.filter(u=>u.c.el===c.el).length;return n>0?3+n*2:-1}
+  let s=0;for(const e of c.fx){const n=e.n||1,t=TARGET.includes(e.a)?g.auto(e.a,n,i):null;
+    if(e.a==='dmg')s+=t?(t.hp<=n&&!t.shield?g.worth(t,o)+2:Math.min(n,t.hp)*.8-1):-3;else if(e.a==='dmgAll')s+=f.reduce((x,u)=>x+(u.hp<=n?g.worth(u,o):n*.8),0)-3;
+    else if(e.a==='destroy')s+=t?g.worth(t,o)-3:-9;else if(e.a==='freeze'||e.a==='weaken')s+=t?g.ap(t,o)*.9:-4;else if(e.a==='buffAll'||e.a==='guardAll')s+=m.length*2.2*n-2;else if(e.a==='buff')s+=t?n*1.5:-4;
+    else if(e.a==='heal')s+=Math.min(n,LIFE-g.p[i].life)*.6;else if(e.a==='face')s+=g.p[o].life<=n?999:n*.7;else if(e.a==='healAll')s+=m.reduce((x,u)=>x+Math.min(n,u.max-u.hp),0)-1;
+    else if(e.a==='draw')s+=n*2+1;else if(e.a==='revive')s+=g.p[i].grave.some(x=>x.kind==='유니트')?4:-3;else if(e.a==='mill')s+=n*.6;else if(e.a==='cost')s+=g.p[i].hand.some(x=>x.cost>g.p[i].cost&&x.cost<=g.p[i].cost-c.cost+n)?5:-3;else if(e.a==='loss')s-=n*.4}
+  return s}
+/* 할 일 하나를 돌려줌: {play:손번호} · {atk:유니트, to:대상|null} · null=턴 끝 */
+function think(g,i,level){level=level??1;const p=g.p[i],acts=[];
+  p.hand.forEach((c,h)=>{if(g.can(i,c)){const s=cardScore(g,i,c);if(s>0)acts.push({play:h,s})}});
+  const tl=g.targets(i);for(const u of p.field)if(u.ready){const a=g.ap(u,i);if(g.canFace(i)&&a>0)acts.push({atk:u,to:null,s:!tl.length?8+a:g.p[1-i].life<=a?999:a*FACE});for(const t of tl){const s=expect(g,i,u,t);if(s>.3)acts.push({atk:u,to:t,s})}}
+  if(!acts.length)return null;
+  if(level===0){if(g.r()<.12)return null;return acts[Math.floor(g.r()*acts.length)]}
+  acts.sort((a,b)=>b.s-a.s);if(level===1)return acts[0].s>0?acts[0]:null;
+  const now=evalState(g,i);let best=null,bv=now+.05;                        /* 어려움: 후보를 가상으로 두고, 이어지는 내 턴까지 본 뒤 고름 */
+  for(const a of acts.slice(0,7)){let v=0;for(let k=0;k<2;k++){const c=clone(g,(g.r()*1e9)|0);c.p[i].deck=c.shuffle(c.p[i].deck);doAct(c,i,toClone(g,c,i,a));for(let m=0;m<14&&c.win===null;m++){const b=think(c,i,1);if(!b)break;doAct(c,i,b)}v+=evalState(c,i)/2}if(v>bv){bv=v;best=a}}
+  return best}
+function toClone(g,c,i,a){return a.play!==undefined?a:{atk:c.p[i].field[g.p[i].field.indexOf(a.atk)],to:a.to?c.p[1-i].field[g.p[1-i].field.indexOf(a.to)]:null}}
+function doAct(g,i,a){return a.play!==undefined?g.play(i,a.play,a.tg):g.attack(i,a.atk,a.to)}
+function aiTurn(g,level){const i=g.cur;for(let k=0;k<40&&g.win===null;k++){const a=think(g,i,level);if(!a||!doAct(g,i,a))break}}
+const api={Game,text,think,doAct,aiTurn,has,rng,TXT,LIFE,MAXCOST,MAXF};if(typeof module!=='undefined')module.exports=api;else root.Engine=api;
+})(this);
