@@ -5,8 +5,11 @@ const TXT={dmg:n=>`상대 유니트 하나에 피해 ${n}`,dmgAll:n=>`상대 모
  draw:n=>`카드 ${n}장 뽑기`,buffAll:n=>`다른 내 유니트 전부 AP +${n}`,guardAll:n=>`다른 내 유니트 전부 DP +${n}`,healAll:n=>`내 유니트 전부 HP ${n} 회복`,
  weaken:n=>`상대 유니트 하나 AP -${n}`,freeze:()=>`상대 유니트 하나 빙결`,mill:n=>`상대 덱 위 ${n}장 버리기`,revive:()=>`버린 더미의 유니트 1장을 손으로`,
  destroy:()=>`상대 유니트 하나 파괴`,cost:n=>`이번 턴 코스트 +${n}`,loss:n=>`내 라이프 -${n}`,buff:n=>`내 유니트 하나 AP +${n}`};
+/* 함정: 뒤집어 깔아 두면 상대가 카드를 쓸 때 발동. trap U = 상대가 유니트를 낼 때, S = 상대가 유니트가 아닌 카드를 쓸 때 */
+const TRAPTXT={dmg:n=>`그 유니트에 피해 ${n}`,freeze:()=>`그 유니트 빙결`,weaken:n=>`그 유니트 AP -${n}`,destroy:()=>`그 유니트 파괴`,counter:()=>`그 카드를 무효로 함`,buffAll:n=>`내 유니트 전부 AP +${n}`},MAXTRAP=2;
 const TRG={S:'소환할 때',D:'죽을 때',A:'공격할 때',T:'내 턴 시작마다'};
 function text(c){
+  if(c.kind==='함정')return(c.trap==='U'?'상대가 유니트를 낼 때: ':'상대가 유니트가 아닌 카드를 쓸 때: ')+c.fx.map(e=>((c.trap==='U'&&TRAPTXT[e.a])||(e.a==='counter'&&TRAPTXT.counter)||TXT[e.a])(e.n)).join(', ')+'.';
   const o=[]; if(c.k&&c.k.length)o.push(c.k.join(', '));
   if(c.coin){const p=[];if(c.coin.ap)p.push(`AP ${c.coin.ap>0?'+':''}${c.coin.ap}`);if(c.coin.dp)p.push(`DP ${c.coin.dp>0?'+':''}${c.coin.dp}`);if(c.coin.self)p.push(`자신에게 피해 ${c.coin.self}`);
     o.push(`코인 ${c.coin.n}개: 앞면마다 ${p.join(', ')}`);}
@@ -19,7 +22,7 @@ function text(c){
 function rng(seed){let s=seed>>>0;return()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const has=(u,k)=>u.c.k&&u.c.k.includes(k)||u.items.some(i=>i.up.k&&i.up.k.includes(k));
 class Game{
-  constructor(d0,d1,seed,log){this.r=rng(seed);this.log=log||(()=>{});this.p=[d0,d1].map(d=>({life:LIFE,deck:this.shuffle(d.slice()),hand:[],field:[],ench:[],grave:[],max:0,cost:0}));
+  constructor(d0,d1,seed,log){this.r=rng(seed);this.log=log||(()=>{});this.p=[d0,d1].map(d=>({life:LIFE,deck:this.shuffle(d.slice()),hand:[],field:[],ench:[],traps:[],grave:[],max:0,cost:0}));this.fired=[];
     this.terrain=null;this.turn=0;this.cur=0;this.win=null;this.uid=0;for(let i=0;i<2;i++)for(let k=0;k<5+i;k++)this.draw(i);}
   shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(this.r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
   draw(i){const p=this.p[i];if(!p.deck.length){this.end(1-i,'덱');return}const c=p.deck.pop();if(p.hand.length<MAXHAND)p.hand.push(c);else p.grave.push(c)}
@@ -58,12 +61,17 @@ class Game{
   kill(u,i){if(u.dead)return;u.dead=true;const p=this.p[i],k=p.field.indexOf(u);if(k>=0)p.field.splice(k,1);p.grave.push(u.c,...u.items);for(const f of u.c.fx||[])if(f.t==='D')this.fx(f,i,u)}
   can(i,c){const p=this.p[i];if(i!==this.cur||this.win!==null||c.cost>p.cost)return false;
     if(c.kind==='유니트')return p.field.length<MAXF;if(c.kind==='아이템')return p.field.some(u=>u.items.length<2);if(c.kind==='인첸트')return p.ench.length<3&&!p.ench.some(e=>e.id===c.id);
-    if(c.kind==='지형')return!this.terrain||this.terrain.id!==c.id;return true}
+    if(c.kind==='지형')return!this.terrain||this.terrain.id!==c.id;if(c.kind==='함정')return p.traps.length<MAXTRAP&&!p.traps.some(t=>t.id===c.id);return true}
+  /* i가 카드를 썼을 때 상대의 함정 하나를 발동. 무효 효과가 있으면 true */
+  spring(i,type,u){const o=1-i,q=this.p[o],k=q.traps.findIndex(t=>t.trap===type);if(k<0||this.win!==null)return false;const t=q.traps.splice(k,1)[0];q.grave.push(t);this.fired.push({i:o,c:t});this.log(o,'trap',t);
+    let no=false;for(const f of t.fx){if(f.a==='counter')no=true;else if(this.win===null)this.fx(f,o,null,u)}return no}
   play(i,h,tg){const p=this.p[i],c=p.hand[h];if(!c||!this.can(i,c))return false;
     if(c.kind==='아이템'&&(!tg||!p.field.includes(tg)||tg.items.length>1)){tg=null;let b=-1;for(const u of p.field)if(u.items.length<2){const v=this.worth(u,i)+(u.ready?3:0);if(v>b){b=v;tg=u}}}
     p.hand.splice(h,1);p.cost-=c.cost;this.log(i,'play',c);
+    if(c.kind==='함정'){p.traps.push(c);return true}
+    if(c.kind!=='유니트'&&(this.spring(i,'S')||(c.kind==='아이템'&&!p.field.includes(tg)))){p.grave.push(c);return true}
     if(c.kind==='유니트'){const u={c,uid:++this.uid,hp:c.hp,max:c.hp,ap:0,dp:0,items:[],frozen:0,hits:0,ready:!!(c.k&&c.k.includes('속공')),shield:!!(c.k&&c.k.includes('보호막'))};p.field.push(u);
-      for(const f of c.fx||[])if(f.t==='S'&&this.win===null)this.fx(f,i,u,tg)}
+      for(const f of c.fx||[])if(f.t==='S'&&this.win===null)this.fx(f,i,u,tg);if(!u.dead)this.spring(i,'U',u)}
     else if(c.kind==='아이템'){tg.items.push(c);if(c.up.hp){tg.hp+=c.up.hp;tg.max+=c.up.hp}if(c.up.k){if(c.up.k.includes('보호막'))tg.shield=true;if(c.up.k.includes('속공')&&!tg.frozen&&!tg.hits)tg.ready=true}}
     else if(c.kind==='마법'){for(const f of c.fx)if(this.win===null)this.fx(f,i,null,tg);p.grave.push(c)}
     else if(c.kind==='인첸트')p.ench.push(c);else{if(this.terrain)this.p[this.terrainBy].grave.push(this.terrain);this.terrain=c;this.terrainBy=i}
@@ -84,14 +92,14 @@ class Game{
 }
 const TARGET=['dmg','weaken','freeze','destroy','buff'];
 /* ---------- 컴퓨터 ---------- 0 쉬움 · 1 보통 · 2 어려움 */
-function evalState(g,i){if(g.win!==null)return g.win===i?1e4:-1e4;const s=j=>{const p=g.p[j];let v=p.life*.55+p.hand.length*1.6+Math.min(p.deck.length,10)*.4+p.ench.length*2;for(const u of p.field)v+=g.worth(u,j)+(u.shield?2:0)+(u.frozen?-2:0);return v};return s(i)-s(1-i)}
-function clone(g,seed){const n=Object.create(Game.prototype);n.r=rng(seed);n.log=()=>{};n.p=g.p.map(p=>({...p,deck:p.deck.slice(),hand:p.hand.slice(),ench:p.ench.slice(),grave:p.grave.slice(),field:p.field.map(u=>({...u,items:u.items.slice()}))}));
-  for(const k of['terrain','terrainBy','turn','cur','win','uid'])n[k]=g[k];return n}
+function evalState(g,i){if(g.win!==null)return g.win===i?1e4:-1e4;const s=j=>{const p=g.p[j];let v=p.life*.55+p.hand.length*1.6+Math.min(p.deck.length,10)*.4+p.ench.length*2+p.traps.length*2.5;for(const u of p.field)v+=g.worth(u,j)+(u.shield?2:0)+(u.frozen?-2:0);return v};return s(i)-s(1-i)}
+function clone(g,seed){const n=Object.create(Game.prototype);n.r=rng(seed);n.log=()=>{};n.p=g.p.map(p=>({...p,deck:p.deck.slice(),hand:p.hand.slice(),ench:p.ench.slice(),traps:p.traps.slice(),grave:p.grave.slice(),field:p.field.map(u=>({...u,items:u.items.slice()}))}));
+  for(const k of['terrain','terrainBy','turn','cur','win','uid'])n[k]=g[k];n.fired=[];return n}
 function expect(g,i,u,t){const o=1-i,A=(x,j)=>g.ap(x,j)+(x.c.coin?x.c.coin.n*.5*(x.c.coin.ap||0):0),D=(x,j)=>g.dp(x,j)+(x.c.coin?x.c.coin.n*.5*(x.c.coin.dp||0):0);
   const a=t.shield?0:Math.max(1,A(u,i)-(has(u,'관통')?0:D(t,o))),b=u.shield||!A(t,o)?0:Math.max(1,A(t,o)-(has(t,'관통')?0:D(u,i)));
   const wt=g.worth(t,o),wu=g.worth(u,i);return(a>=t.hp?wt+2:wt*.5*a/t.hp)-(b>=u.hp?wu:wu*.4*b/u.hp)+(t.shield?1:0)}
 function cardScore(g,i,c){const o=1-i,f=g.p[o].field,m=g.p[i].field;
-  if(c.kind==='유니트')return 3+c.cost*2;if(c.kind==='아이템')return 2+c.cost*1.6;if(c.kind==='인첸트')return m.length>1||c.fx?3+c.cost*1.5:1;
+  if(c.kind==='유니트')return 3+c.cost*2;if(c.kind==='함정')return 2.5+c.cost*1.5;if(c.kind==='아이템')return 2+c.cost*1.6;if(c.kind==='인첸트')return m.length>1||c.fx?3+c.cost*1.5:1;
   if(c.kind==='지형'){const n=m.filter(u=>u.c.el===c.el).length-f.filter(u=>u.c.el===c.el).length;return n>0?3+n*2:-1}
   let s=0;for(const e of c.fx){const n=e.n||1,t=TARGET.includes(e.a)?g.auto(e.a,n,i):null;
     if(e.a==='dmg')s+=t?(t.hp<=n&&!t.shield?g.worth(t,o)+2:Math.min(n,t.hp)*.8-1):-3;else if(e.a==='dmgAll')s+=f.reduce((x,u)=>x+(u.hp<=n?g.worth(u,o):n*.8),0)-3;
