@@ -1,4 +1,4 @@
-/* 속성 결투 - 게임 화면 (PixiJS). 규칙·AI는 engine.js 그대로 사용.
+/* 일곱 번째 밤 - 게임 화면 (PixiJS). 규칙·AI는 engine.js 그대로 사용.
    카드·판·글자는 미리 그림(텍스처)으로 만들어 두고, PixiJS가 움직임·빛·효과를 맡음. 창이 세로로 길면 세로 화면, 가로로 넓으면 가로 화면 */
 (async()=>{'use strict';
 /* ===== 조절 값 ===== */
@@ -7,7 +7,7 @@ const CFG={lunge:170,back:240,hitWait:430,reveal:1050,foeGap:380,banner:1100,   
 const R=.72, SERIF='"Noto Serif KR","Batang","바탕",serif', SANS='"Noto Sans KR","Malgun Gothic","맑은 고딕",sans-serif';
 const E=Engine, BY=Object.fromEntries(CARDS.map(c=>[c.id,c])), EL=Object.keys(DECKS);
 const COL={불:['#ff8a3c','#8a2410','#1d0906'],물:['#62b8ff','#15508f','#06111f'],숲:['#84d86e','#22602a','#071407'],대지:['#e3a85e','#70461a','#170d04'],
-  금속:['#bccada','#4a586a','#0c1016'],빛:['#ffe07a','#8f6e12','#1a1404'],암흑:['#bd8cf2','#4a2376','#0d0616'],무:['#f08ac0','#7a1f4e','#17060f']};
+  금속:['#bccada','#4a586a','#0c1016'],빛:['#ffe07a','#8f6e12','#1a1404'],암흑:['#bd8cf2','#4a2376','#0d0616'],무:['#ffd98a','#5a4422','#0b0a14']};
 const GRADE={커먼:'#b8bcc4',언커먼:'#6fd18a',레어:'#6fb4ff',에픽:'#c78bff',전설:'#ffd76a'};
 const COVER={불:'U747',물:'U527',숲:'U725',대지:'U414',금속:'U470',빛:'U468',암흑:'U622'};
 /* 덱 편성·뽑기 화면(meta.js)에서 쓰는 카드 그림 한 장 */
@@ -91,14 +91,33 @@ function place(k,x,y,w,fn){k.save();k.translate(x,y);const z=w/300;k.scale(z,z);
 function body(k,c,big){const[l,m,d]=COL[c.el]||COL.무,unit=c.kind==='유니트';
   k.fillStyle='#0008';rr(k,4,8,300,420,16);k.fill();k.fillStyle=d;rr(k,0,0,300,420,16);k.fill();
   k.save();rr(k,6,6,288,408,11);k.clip();
-  if(unit){const bg=c.el!=='무'&&pic('bg_'+c.el);if(bg)cover(k,bg,6,6,288,408);else{k.fillStyle=lg(k,0,0,60,420,m,d);k.fillRect(0,0,300,420);k.fillStyle=rg(k,150,190,10,230,l+'66',l+'00');k.fillRect(0,0,300,420)}
+  if(unit){const bg=c.el!=='무'&&pic('bg_'+c.el);if(bg)cover(k,bg,6,6,288,408);else legendBg(k,c)
     const im=cpic(c);if(im){if(big){k.shadowColor=l;k.shadowBlur=18}contain(k,im,8,big?54:46,284,big?250:300);k.shadowBlur=0}}
-  else{k.fillStyle=lg(k,0,0,0,420,m,d);k.fillRect(0,0,300,420);k.fillStyle=rg(k,150,150,10,220,l+'44',l+'00');k.fillRect(0,0,300,420)}
+  else{k.fillStyle=lg(k,0,0,0,420,m,d);k.fillRect(0,0,300,420);k.fillStyle=rg(k,150,150,10,220,l+'44',l+'00');k.fillRect(0,0,300,420);k.strokeStyle=l+'14';k.lineWidth=1;k.beginPath();for(let i=-420;i<300;i+=22){k.moveTo(i,0);k.lineTo(i+420,420);k.moveTo(i+420,0);k.lineTo(i,420)}k.stroke();k.fillStyle=rg(k,150,210,120,300,'#0000','#000a');k.fillRect(0,0,300,420)}
   k.restore();return[l,m,d]}
-function frame(k,c,l){const leg=c.grade==='전설';k.strokeStyle=leg?GRADE.전설:l;k.lineWidth=leg?4:2.5;rr(k,6,6,288,408,11);k.stroke();if(leg){k.lineWidth=1.2;rr(k,11,11,278,398,8);k.stroke()}}
+/* 전설(무 속성) 배경: 밤하늘 + 금빛 햇살 + 별 */
+function legendBg(k,c){let h=7;for(const ch of c.id||'x')h=(h*31+ch.charCodeAt(0))%9973;const rnd=()=>(h=(h*1103515245+12345)%2147483648)/2147483648;
+  k.fillStyle=rg(k,150,170,10,330,'#4a3a78','#1c1838','#07070f');k.fillRect(0,0,300,420);
+  k.save();k.translate(150,175);k.rotate(rnd()*.5);for(let i=0;i<14;i++){k.rotate(Math.PI/7);k.fillStyle=lg(k,0,0,0,-330,'#ffe9a044','#ffd76a00');k.beginPath();k.moveTo(0,0);k.lineTo(-16-(i%2)*10,-330);k.lineTo(16+(i%2)*10,-330);k.closePath();k.fill()}k.restore();
+  k.fillStyle=rg(k,150,175,4,150,'#fff3c066','#ffd76a00');k.fillRect(0,0,300,420);
+  for(let i=0;i<46;i++){const x=rnd()*300,y=rnd()*420,r=rnd()*1.5+.3;k.fillStyle=i%5?'#ffffffb0':'#ffe08ae0';k.beginPath();k.arc(x,y,r,0,7);k.fill()}
+  k.fillStyle=lg(k,0,260,0,420,'#0000','#000b');k.fillRect(0,0,300,420)}
+/* 등급별 카드 틀: 커먼은 민무늬, 올라갈수록 금속 광택·안쪽 줄·모서리 장식·옆 장식 */
+const GR5=['커먼','언커먼','레어','에픽','전설'],GMET=[['#a3a8b2','#6b7079'],['#b4f5c5','#2f9a52'],['#c4e2ff','#2a72d6'],['#f0d8ff','#8436e0'],['#fff6c0','#e0a020']];
+function frame(k,c,l){const gi=Math.max(0,GR5.indexOf(c.grade)),[a,b]=GMET[gi];
+  if(!gi){k.strokeStyle='#7d828c';k.lineWidth=2.5;rr(k,6,6,288,408,11);k.stroke();return}
+  if(gi>2){k.save();rr(k,6,6,288,408,11);k.clip();k.fillStyle=lg(k,0,0,300,420,'#fff0','#fff0',a+(gi>3?'40':'26'),'#fff0','#fff0',a+'1c','#fff0');k.fillRect(0,0,300,420);k.restore()}
+  k.save();if(gi>2){k.shadowColor=b;k.shadowBlur=gi>3?18:10}k.strokeStyle=lg(k,0,0,300,420,a,b,a,b,a);k.lineWidth=[0,3.5,4.5,6,8][gi];rr(k,6,6,288,408,11);k.stroke();k.restore();
+  if(gi>1){k.strokeStyle=a;k.lineWidth=1.3;rr(k,13,13,274,394,7);k.stroke()}
+  if(gi>2){const z=gi>3?44:30;for(const sx of[1,-1])for(const sy of[1,-1]){k.save();k.translate(sx>0?5:295,sy>0?415:5);k.scale(sx,sy);k.fillStyle=lg(k,0,-z,z,0,a,b);k.beginPath();k.moveTo(0,0);k.lineTo(z,0);k.lineTo(z*.62,-z*.2);k.lineTo(z*.34,-z*.34);k.lineTo(z*.2,-z*.62);k.lineTo(0,-z);k.closePath();k.fill();k.strokeStyle='#0009';k.lineWidth=1;k.stroke();
+      k.fillStyle='#fff';k.beginPath();k.arc(z*.2,-z*.2,gi>3?3.2:2.2,0,7);k.fill();k.restore()}}
+  if(gi>3)for(const[x,y,w,h]of[[6,210,9,26],[294,210,9,26],[150,414,30,8]]){k.fillStyle=lg(k,x-w,y-h,x+w,y+h,a,b,a);k.beginPath();k.moveTo(x,y-h);k.lineTo(x+w,y);k.lineTo(x,y+h);k.lineTo(x-w,y);k.closePath();k.fill();k.strokeStyle='#0009';k.lineWidth=1;k.stroke()}}
+/* 등급 보석: 커먼 1개 ~ 전설 5개 (카드 아래 가운데) */
+function gems(k,c){const gi=Math.max(0,GR5.indexOf(c.grade)),[a,b]=GMET[gi],n=gi+1,w=n*16+12;k.fillStyle='#0b0d13';rr(k,150-w/2,400,w,17,8.5);k.fill();k.strokeStyle=b;k.lineWidth=1.4;k.stroke();
+  for(let i=0;i<n;i++){const x=150-(n-1)*8+i*16;k.fillStyle=lg(k,x-5,402,x+5,415,a,b);k.beginPath();k.moveTo(x,402.5);k.lineTo(x+5.5,408.5);k.lineTo(x,414.5);k.lineTo(x-5.5,408.5);k.closePath();k.fill()}}
 function banner(k,c,l,m,d){k.fillStyle=lg(k,16,0,284,0,m,d);rr(k,16,14,268,38,6);k.fill();k.strokeStyle=l;k.lineWidth=1.6;k.stroke();
   k.fillStyle=rg(k,28,26,2,30,'#fff',l,m);k.beginPath();k.arc(34,33,25,0,7);k.fill();k.strokeStyle='#fff';k.lineWidth=2.6;k.stroke();
-  T(k,c.cost,34,35,`900 31px ${SANS}`,'#fff','center','#0009',4);T(k,c.name,66,34,fit(k,c.name,188,900,20,SERIF),'#fff','left','#000a',3);
+  T(k,c.cost,34,35,`900 31px ${SANS}`,'#fff','center','#0009',4);T(k,c.name,66,34,fit(k,c.name,188,900,20,SERIF),c.grade==='전설'?'#ffe9a0':c.grade==='에픽'?'#f0d8ff':'#fff','left','#000a',3);
   k.fillStyle=GRADE[c.grade]||'#bbb';k.beginPath();k.moveTo(268,24);k.lineTo(277,34);k.lineTo(268,44);k.lineTo(259,34);k.closePath();k.fill();k.strokeStyle='#0008';k.lineWidth=1;k.stroke()}
 /* 손패·확대용 카드 앞면 */
 function face(k,c,o={}){const[l,m,d]=body(k,c,true),unit=c.kind==='유니트';
@@ -107,13 +126,13 @@ function face(k,c,o={}){const[l,m,d]=body(k,c,true),unit=c.kind==='유니트';
     k.restore();k.strokeStyle=l;k.lineWidth=1.6;rr(k,22,62,256,176,5);k.stroke()}
   frame(k,c,l);banner(k,c,l,m,d);
   const y0=unit?292:250;k.fillStyle='rgba(16,8,6,.9)';rr(k,16,y0,268,408-y0-2,6);k.fill();k.strokeStyle=l;k.lineWidth=1.6;k.stroke();
-  T(k,c.kind,28,y0+15,`700 12px ${SANS}`,l,'left');T(k,c.grade,272,y0+15,`700 12px ${SANS}`,GRADE[c.grade]||l,'right');
+  T(k,c.kind,28,y0+15,`700 12px ${SANS}`,l,'left');k.font=`800 12px ${SANS}`;{const gw=k.measureText(c.grade).width+16;k.fillStyle=GRADE[c.grade]||l;rr(k,274-gw,y0+6,gw,18,9);k.fill();T(k,c.grade,274-gw/2,y0+15.5,`800 12px ${SANS}`,'#10131a','center')}
   k.strokeStyle=m;k.lineWidth=1;k.beginPath();k.moveTo(28,y0+26);k.lineTo(272,y0+26);k.stroke();
   const txt=c.text||'효과 없음',maxL=unit?3:7;let fs=unit?13.5:16,lines;do{lines=wrap(k,txt,244,`500 ${fs}px ${SANS}`);if(lines.length<=maxL)break;fs-=1}while(fs>9);
   const lh=fs*1.28;lines.slice(0,maxL+1).forEach((s,i)=>T(k,s,28,y0+36+lh*i+lh*.2,`500 ${fs}px ${SANS}`,c.text?'#fff':'#fff8','left'));
   if(unit){const vals=[['AP',o.ap??c.ap,c.ap],['DP',o.dp??c.dp,c.dp],['HP',o.hp??c.hp,o.max??c.hp]];
     vals.forEach(([n,v,b],i)=>{const x=24+i*86;k.fillStyle=m;rr(k,x,372,80,28,4);k.fill();T(k,n,x+8,387,`700 12px ${SANS}`,'#ffffffc0','left');
-      T(k,v,x+72,387,`900 22px ${SANS}`,v>b?'#9dff8f':v<b?'#ff7a66':'#fff','right')})}}
+      T(k,v,x+72,387,`900 22px ${SANS}`,v>b?'#9dff8f':v<b?'#ff7a66':'#fff','right')})}gems(k,c)}
 /* 필드에 놓인 유니트 */
 function token(k,u,i){const c=u.c,[l]=body(k,c,false);frame(k,c,l);
   k.fillStyle='#000b';k.beginPath();k.roundRect(8,8,284,40,[9,9,0,0]);k.fill();T(k,c.name,150,29,fit(k,c.name,268,900,26,SERIF),'#fff','center');
@@ -327,7 +346,7 @@ function drawModal(k){const m=V.modal;k.fillStyle='#05070dc8';k.fillRect(0,0,VW,
   else if(m.t==='quit'){const[x,y]=panel(520,250);T(k,'결투를 그만둘까요?',VW/2,y+70,`900 34px ${SERIF}`,'#f6ead0');T(k,'그만두면 진 것으로 처리됩니다.',VW/2,y+120,`500 18px ${SANS}`,'#f0e5cdc0');
     button(k,mbtns,'home',VW/2-210,y+164,200,54,'그만두기',{size:19});button(k,mbtns,'close',VW/2+10,y+164,200,54,'계속하기',{gold:true,size:19,weight:900})}
   else{const cols=L.port?1:2,pw=Math.min(860,VW-28),f=`500 16.5px ${SANS}`,f2=`500 14px ${SANS}`,cw=(pw-80)/cols-20;
-    const rules=['시작할 때 손패에서 바꾸고 싶은 카드를 골라 한 번 다시 뽑을 수 있습니다.','상대 라이프 '+E.LIFE+'을 0으로 만들면 이깁니다. 덱이 비어 카드를 못 뽑으면 집니다.','코스트는 매 턴 1씩 늘어 10까지 찹니다. 후공은 첫 두 턴에 1을 더 받습니다.','손패 카드를 내 필드로 끌어다 놓으면 냅니다. 마법·아이템은 대상 유니트로 끌어다 놓습니다.','금색으로 빛나는 내 유니트에서 상대 유니트로 끌면 공격합니다. 유니트는 낸 다음 턴부터 공격합니다.','상대에게 수호 유니트가 없으면 상대 초상화(라이프)를 바로 공격할 수 있습니다. 수호가 있으면 수호부터 쓰러뜨려야 합니다.','피해는 공격한 쪽 AP에서 받는 쪽 DP를 뺀 값이고 최소 1입니다. 양쪽이 동시에 피해를 줍니다.','지형은 양쪽의 해당 속성 유니트를 모두 강하게 합니다.','함정은 뒤집어 깔아 두는 카드입니다. 상대가 조건에 맞는 카드를 쓰면 저절로 발동하고 사라집니다. 2장까지 깔 수 있습니다.','카드를 누르고 있거나 마우스를 올리면 크게 보입니다. Esc: 선택 취소 · E: 턴 끝내기 · M: 소리'].map(s=>wrap(MC,s,pw-100,f));
+    const rules=['시작할 때 손패에서 바꾸고 싶은 카드를 골라 한 번 다시 뽑을 수 있습니다.','상대 라이프 '+E.LIFE+'을 0으로 만들면 이깁니다. 덱이 비어 카드를 못 뽑으면 집니다.','코스트는 매 턴 1씩 늘어 10까지 찹니다. 후공은 자기 1·2·4번째 턴에 1을 더 받습니다.','손패 카드를 내 필드로 끌어다 놓으면 냅니다. 마법·아이템은 대상 유니트로 끌어다 놓습니다.','금색으로 빛나는 내 유니트에서 상대 유니트로 끌면 공격합니다. 유니트는 낸 다음 턴부터 공격합니다.','상대에게 수호 유니트가 없으면 상대 초상화(라이프)를 바로 공격할 수 있습니다. 수호가 있으면 수호부터 쓰러뜨려야 합니다.','피해는 공격한 쪽 AP에서 받는 쪽 DP를 뺀 값이고 최소 1입니다. 양쪽이 동시에 피해를 줍니다.','지형은 양쪽의 해당 속성 유니트를 모두 강하게 합니다.','함정은 뒤집어 깔아 두는 카드입니다. 상대가 조건에 맞는 카드를 쓰면 저절로 발동하고 사라집니다. 2장까지 깔 수 있습니다.','카드를 누르고 있거나 마우스를 올리면 크게 보입니다. Esc: 선택 취소 · E: 턴 끝내기 · M: 소리'].map(s=>wrap(MC,s,pw-100,f));
     const ents=Object.entries(KW).map(([n,s])=>[n,wrap(MC,s,cw,f2)]),rowH=[];ents.forEach(([,l],j)=>{const r=Math.floor(j/cols);rowH[r]=Math.max(rowH[r]||0,24+l.length*17+8)});
     const h=96+rules.reduce((a,l)=>a+l.length*24,0)+18+rowH.reduce((a,b)=>a+b,0)+84,[x,y]=panel(pw,h);T(k,'규칙',x+40,y+52,`900 36px ${SERIF}`,'#ffd76a','left');let yy=y+100;
     for(const l of rules)l.forEach((s,j)=>{T(k,(j?'':'· ')+s,x+(j?56:40),yy,f,'#f0e5cd','left');yy+=24});yy+=18;

@@ -17,7 +17,7 @@ const M={
   arena:{life:f=>20+f*2,level:f=>Math.min(2,Math.floor(f/3)),gold:f=>20+f*10},   // f = 0부터 세는 층
   deckN:30, slots:9, page:40};
 const EL=Object.keys(DECKS), BY=Object.fromEntries(CARDS.map(c=>[c.id,c])), GR=['커먼','언커먼','레어','에픽','전설'], KIND=['유니트','아이템','마법','인첸트','지형','함정'];
-const LV=['쉬움','보통','어려움'], NAME={gold:'골드',gem:'보석',coin:'코인'}, KEY='duelSave2';
+const LV=['쉬움','보통','어려움'], NAME={gold:'골드',gem:'보석',coin:'코인'}, KEY='duelSave3';
 const $=document.createElement('div');$.id='meta';$.hidden=true;document.body.appendChild($);
 const pop=document.createElement('div');pop.id='pop';pop.hidden=true;document.body.appendChild(pop);
 const toastEl=document.createElement('div');toastEl.id='toast';document.body.appendChild(toastEl);
@@ -85,15 +85,15 @@ function nav(){return h('nav',null,[['home','홈'],['decks','덱'],['gacha','뽑
   return h('button',{cls:TAB[view]===v?'on':'',on:()=>{DUEL.sfx('click');go(v)}},i,t)}))}
 let titled=false;
 function titleView(){const fan=h('div','fan');['불','물','빛','숲','암흑'].forEach(e=>fan.append(DUEL.cardCanvas(BY[DECKS[e].find(i=>BY[i].grade==='전설')||DECKS[e][0]],.7)));
-  return h('section',{cls:'titlev',on:()=>{titled=true;DUEL.sfx('turn');render()}},h('p','over','일곱 속성 카드 대결'),h('h1','title','속성 결투'),fan,h('p','tap','화면을 눌러 시작'),h('p','ver','시제품 v0.3'))}
+  return h('section',{cls:'titlev',on:()=>{titled=true;DUEL.sfx('turn');render()}},h('p','over','카드 듀얼'),h('h1','title','일곱 번째 밤'),fan,h('p','tap','화면을 눌러 시작'),h('p','ver','시제품 v0.3'))}
 function render(){if(!titled)return $.replaceChildren(titleView());if(!S.started)return $.replaceChildren(firstView());const f={home:homeView,duel:duelView,arena:arenaView,decks:decksView,deck:deckView,gacha:gachaView,shop:shopView}[view]||homeView;$.replaceChildren(f(),nav());$.scrollTop=0}
 const cover=d=>{const id=d.ids.find(i=>BY[i].grade==='전설')||d.ids[0];return id?DUEL.cardCanvas(BY[id],.62):h('div','empty','빈 덱')};
 
-function firstView(){return h('section','first',h('h1','title','속성 결투'),h('p','sub','기본 덱 7개를 모두 드립니다. 먼저 출전할 덱을 하나 고르세요. 덱은 언제든 바꿀 수 있습니다.'),
+function firstView(){return h('section','first',h('h1','title','일곱 번째 밤'),h('p','sub','기본 덱 7개를 모두 드립니다. 먼저 출전할 덱을 하나 고르세요. 덱은 언제든 바꿀 수 있습니다.'),
   h('div','starters',EL.map(e=>h('button',{cls:'starter',css:`--c:${DUEL.COL[e][0]};--d:${DUEL.COL[e][1]}`,on:()=>{DUEL.sfx('play');EL.forEach((x,n)=>{for(const i of DECKS[x])S.cards[i]=own(i)+1;S.decks[n]={name:x+' 기본 덱',ids:DECKS[x].slice()}});S.cur=EL.indexOf(e);Object.assign(S,M.start);S.started=true;save();render()}},
     DUEL.cardCanvas(BY[DECKS[e].find(i=>BY[i].grade==='전설')||DECKS[e][0]],.62),h('b',null,e),h('small',null,DUEL.STYLE[e])))))}
 
-function homeView(){const d=S.decks[S.cur],ck=deckCheck(d),box=h('section','home',h('div','top',wallet()),h('h1','title','속성 결투'),
+function homeView(){const d=S.decks[S.cur],ck=deckCheck(d),box=h('section','home',h('div','top',wallet()),h('h1','title','일곱 번째 밤'),
   h('button',{cls:'mydeck'+(ck.ok?'':' bad'),on:()=>{DUEL.sfx('click');ui.slot=S.cur;go('deck')}},cover(d),h('div',null,h('small',null,'출전 덱'),h('b',null,d.name),h('span',null,ck.msg),h('em',null,'덱 꾸미기 ›'))),
   h('div','modes',
     h('button',{cls:'mode main',on:()=>{DUEL.sfx('click');go('duel')}},h('b',null,'일반 듀얼'),h('small',null,'상대와 난이도를 골라 한 판 · 카드와 조각을 얻음')),
