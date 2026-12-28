@@ -103,13 +103,13 @@ function legendBg(k,c){let h=7;for(const ch of c.id||'x')h=(h*31+ch.charCodeAt(0
   for(let i=0;i<46;i++){const x=rnd()*300,y=rnd()*420,r=rnd()*1.5+.3;k.fillStyle=i%5?'#ffffffb0':'#ffe08ae0';k.beginPath();k.arc(x,y,r,0,7);k.fill()}
   k.fillStyle=lg(k,0,260,0,420,'#0000','#000b');k.fillRect(0,0,300,420)}
 /* 등급별 카드 틀 (v0.3.3): 커먼 = 속성 색 민무늬, 언커먼 = 속성 색 + 잔무늬, 레어 = 고풍스러운 황동, 에픽 = 화려한 금, 전설 = 무지개 */
-const GR5=['커먼','언커먼','레어','에픽','전설'],BRASS=['#f0dba8','#7a5c26'],GOLD=['#fff3b0','#d9941a'],RAIN=['#ff7a8a','#ffc46a','#fff59a','#8dffa8','#7ad4ff','#c79aff','#ff8ae0','#ff7a8a'];
+const GR5=['커먼','언커먼','레어','에픽','전설'],BRASS=['#f0dba8','#7a5c26'],GOLD=['#fff3b0','#d9941a'],PLAT=['#ffffff','#8d7fb8'],RAIN=['#ff7a8a','#ffc46a','#fff59a','#8dffa8','#7ad4ff','#c79aff','#ff8ae0','#ff7a8a'];
 function dia(k,x,y,w,h){k.beginPath();k.moveTo(x,y-h);k.lineTo(x+w,y);k.lineTo(x,y+h);k.lineTo(x-w,y);k.closePath()}
 function frame(k,c,l){const gi=Math.max(0,GR5.indexOf(c.grade));
   if(gi<2){if(gi){k.save();rr(k,6,6,288,408,11);k.clip();k.shadowColor='#3fd070';k.shadowBlur=18;k.strokeStyle='#3fd070aa';k.lineWidth=8;rr(k,4,4,292,412,13);k.stroke();k.stroke();k.restore()}k.strokeStyle=l;k.lineWidth=gi?3:2.5;rr(k,6,6,288,408,11);k.stroke();
     if(gi){k.save();k.globalAlpha=.75;k.setLineDash([2,6]);k.lineWidth=1.6;rr(k,12.5,12.5,275,395,7);k.stroke();k.restore();
       for(const[x,y,w,h]of[[6,210,5,11],[294,210,5,11],[150,414,11,5]]){k.fillStyle=l;dia(k,x,y,w,h);k.fill();k.strokeStyle='#0009';k.lineWidth=1;k.stroke()}}return}
-  const[a,b]=gi>2?GOLD:BRASS,tint=gi===2?'#3f8cff':'#b44cff',met=lg(k,0,0,300,420,a,b,a,b,a);   /* 레어는 사파이어빛, 에픽은 보랏빛이 감돎 */
+  const[a,b]=gi>3?GOLD:gi>2?PLAT:BRASS,tint=gi===2?'#3f8cff':'#b44cff',met=lg(k,0,0,300,420,a,b,a,b,a);   /* 레어는 사파이어빛, 에픽은 보랏빛이 감돎 */
   k.save();rr(k,6,6,288,408,11);k.clip();if(gi>3){k.fillStyle=lg(k,0,0,300,420,'#fff0','#fff0',a+'40','#fff0','#fff0',a+'1c','#fff0');k.fillRect(0,0,300,420)}else{/* 틀 안쪽을 따라 고르게 감도는 빛 */k.shadowColor=tint;k.shadowBlur=gi>2?26:20;k.strokeStyle=tint+(gi>2?'cc':'aa');k.lineWidth=gi>2?12:9;rr(k,4,4,292,412,13);k.stroke();k.stroke()}k.restore();
   k.save();{k.shadowColor=gi>3?'#ffffff':tint;k.shadowBlur=gi>3?18:gi>2?16:11}k.strokeStyle=gi>3?lg(k,0,0,300,420,...RAIN):met;k.lineWidth=[0,0,4.5,6.5,8][gi];rr(k,6,6,288,408,11);k.stroke();k.restore();
   k.strokeStyle=gi>3?a:tint;k.lineWidth=gi>3?1.3:1.6;rr(k,13,13,274,394,7);k.stroke();
@@ -124,7 +124,7 @@ function gems(k,c){const gi=Math.max(0,GR5.indexOf(c.grade)),col=GRADE[c.grade]|
   for(let i=0;i<n;i++){k.fillStyle=col;dia(k,150-(n-1)*8+i*16,408.5,5.5,6);k.fill()}}
 function banner(k,c,l,m,d){k.fillStyle=lg(k,16,0,284,0,m,d);rr(k,16,14,268,38,6);k.fill();k.strokeStyle=l;k.lineWidth=1.6;k.stroke();
   k.fillStyle=rg(k,28,26,2,30,'#fff',l,m);k.beginPath();k.arc(34,33,25,0,7);k.fill();k.strokeStyle='#fff';k.lineWidth=2.6;k.stroke();
-  T(k,c.cost,34,35,`900 31px ${SANS}`,'#fff','center','#0009',4);T(k,c.name,66,34,fit(k,c.name,188,900,20,SERIF),c.grade==='전설'||c.grade==='에픽'?'#ffe9a0':'#fff','left','#000a',3);
+  T(k,c.cost,34,35,`900 31px ${SANS}`,'#fff','center','#0009',4);T(k,c.name,66,34,fit(k,c.name,188,900,20,SERIF),c.grade==='전설'?'#ffe9a0':c.grade==='에픽'?'#f0dcff':'#fff','left','#000a',3);
   k.fillStyle=GRADE[c.grade]||'#bbb';dia(k,267,33,11,13);k.fill();k.strokeStyle='#000a';k.lineWidth=1.2;k.stroke();k.fillStyle='#ffffff88';k.beginPath();k.moveTo(267,20);k.lineTo(278,33);k.lineTo(267,29);k.closePath();k.fill()}
 /* 손패·확대용 카드 앞면 */
 function face(k,c,o={}){const[l,m,d]=body(k,c,true),unit=c.kind==='유니트';
