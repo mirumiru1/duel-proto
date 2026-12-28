@@ -1,6 +1,6 @@
 /* 카드 대전 규칙 + 컴퓨터 AI. 화면 없이 동작 (브라우저·node 공용) */
 (function(root){
-const MAXF=5, MAXCOST=10, MAXHAND=10, LIFE=20, FACE=.8;   /* FACE: 컴퓨터가 유니트 교환 대신 라이프를 치는 정도 */
+const RESO=3, MAXF=5, MAXCOST=10, MAXHAND=10, LIFE=20, FACE=.8;   /* FACE: 컴퓨터가 유니트 교환 대신 라이프를 치는 정도 */
 const TXT={dmg:n=>`상대 유니트 하나에 피해 ${n}`,dmgAll:n=>`상대 모든 유니트에 피해 ${n}`,face:n=>`상대 라이프 -${n}`,heal:n=>`내 라이프 +${n}`,
  draw:n=>`카드 ${n}장 뽑기`,buffAll:n=>`다른 내 유니트 전부 AP +${n}`,guardAll:n=>`다른 내 유니트 전부 DP +${n}`,healAll:n=>`내 유니트 전부 HP ${n} 회복`,
  weaken:n=>`상대 유니트 하나 AP -${n}`,freeze:()=>`상대 유니트 하나 빙결`,mill:n=>`상대 덱 위 ${n}장 버리기`,revive:()=>`버린 더미의 유니트 1장을 손으로`,
@@ -28,7 +28,8 @@ class Game{
   draw(i){const p=this.p[i];if(!p.deck.length){this.end(1-i,'덱');return}const c=p.deck.pop();if(p.hand.length<MAXHAND)p.hand.push(c);else p.grave.push(c)}
   end(w,why){if(this.win===null){this.win=w;this.why=why}}
   life(i,n){const p=this.p[i];p.life=Math.min(p.maxLife||LIFE,p.life+n);if(p.life<=0)this.end(1-i,'라이프')}
-  aura(u,i,s){let v=0;if(this.terrain&&this.terrain.el===u.c.el)v+=this.terrain.aura[s]||0;
+  aura(u,i,s){let v=0;if(s==='ap'&&u.c.el!=='무'){let n=0;for(const x of this.p[i].field)if(x.c.el===u.c.el)n++;if(n>=RESO)v++}   /* 공명: 같은 속성 유니트 RESO장 이상이면 그 유니트들 AP +1 */
+    if(this.terrain&&this.terrain.el===u.c.el)v+=this.terrain.aura[s]||0;
     for(const e of this.p[i].ench)if(e.aura&&!e.aura.foe&&(!e.aura.el||e.el===u.c.el))v+=e.aura[s]||0;
     for(const e of this.p[1-i].ench)if(e.aura&&e.aura.foe)v+=e.aura[s]||0;return v}
   ap(u,i){let v=u.c.ap+u.ap+this.aura(u,i,'ap');for(const t of u.items)v+=t.up.ap||0;if(u.items.length&&has(u,'장비숙련'))v++;
