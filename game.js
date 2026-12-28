@@ -15,10 +15,10 @@ function cardCanvas(c,z=1){const v=document.createElement('canvas');v.width=Math
   Promise.all([c.pic?load(c.id):0,c.kind==='유니트'&&c.el!=='무'?load('bg_'+c.el):0]).then(d);return v}
 function backCanvas(z=1){const v=document.createElement('canvas');v.width=Math.ceil(308*z);v.height=Math.ceil(432*z);const k=v.getContext('2d');k.setTransform(z,0,0,z,0,0);back(k);return v}
 const STYLE={불:'빠르게 몰아쳐 끝냄',물:'얼리고 약하게 만듦',숲:'모일수록 강해짐',대지:'코인에 승부를 검',금속:'아이템으로 강해짐',빛:'막고 회복하며 버팀',암흑:'피를 빨고 되살림'};
-const KW={속공:'낸 턴에 바로 공격합니다.',수호:'상대는 이 유니트부터 공격해야 합니다. 수호가 있는 동안 라이프도 공격받지 않습니다.',관통:'상대 DP를 무시합니다.',흡혈:'전투로 준 피해만큼 라이프를 회복합니다.',재생:'내 턴 시작마다 HP를 1 회복합니다.',보호막:'처음 받는 피해를 한 번 막습니다.',무리:'같은 속성의 다른 내 유니트 수만큼 AP가 오릅니다(최대 3).',장비숙련:'아이템을 장착하면 AP와 DP가 1씩 오릅니다.',연격:'한 턴에 두 번 공격합니다.',빙결:'다음 자기 턴에 공격하지 못합니다.',코인:'싸울 때마다 던져 앞면 수만큼 능력이 바뀝니다.'};
+const KW={속공:'낸 턴에 바로 공격합니다.',수호:'상대는 이 유니트부터 공격해야 합니다. 수호가 있는 동안 라이프도 공격받지 않습니다.',관통:'상대 DP를 무시합니다.',흡혈:'전투로 준 피해만큼 라이프를 회복합니다.',재생:'내 턴 시작마다 HP를 1 회복합니다.',보호막:'처음 받는 피해를 한 번 막습니다.',무리:'같은 속성의 다른 내 유니트 수만큼 AP가 오릅니다(최대 3).',장비숙련:'아이템을 장착하면 AP와 DP가 1씩 오릅니다.',연격:'한 턴에 두 번 공격합니다.',빙결:'다음 자기 턴에 공격하지 못합니다.',맹독:'전투로 피해를 준 유니트를 파괴합니다.',침묵:'능력과 효과가 모두 사라집니다.',분신:'AP 1 · HP 1의 복제 유니트. 죽으면 사라집니다.',코인:'싸울 때마다 던져 앞면 수만큼 능력이 바뀝니다.'};
 const ICON={함정:new Path2D('M6 46h52M10 46l6-20 7 13 9-19 9 19 7-13 6 20M24 54h16'),아이템:new Path2D('M12 52 42 22 50 6l8 8-16 8M8 44l12 12M14 50l-6 8'),마법:new Path2D('M32 4l7 19 21 1-16 13 6 21-18-12-18 12 6-21L4 24l21-1z'),지형:new Path2D('M3 54 24 18l11 18 8-12 18 30zM17 30l7 5 6-6'),
   인첸트:(()=>{const p=new Path2D('M32 13 48 42H16zM32 51 16 22h32z');p.moveTo(59,32);p.arc(32,32,27,0,7);p.moveTo(51,32);p.arc(32,32,19,0,7);return p})()};
-const TG=['dmg','weaken','freeze','destroy','buff'];
+const TG=['dmg','weaken','freeze','destroy','buff','bounce','silence'];
 const wait=ms=>new Promise(r=>setTimeout(r,ms)), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), easeOut=x=>1-(1-x)*(1-x);
 
 /* ===== 상태 ===== */
@@ -225,7 +225,7 @@ async function act(fn,o={}){const id=game,snap=[];for(const i of[0,1])for(const 
   for(const s of snap){const sp=V.units.get(s.u.uid);if(!sp)continue;const d=s.u.hp-s.hp;
     if(d<0){floatText(sp.x,sp.y,''+d,'#ff5a45');sp.flash=1;burst(sp.x,sp.y,'#ffc38a',10-d*4);hit=Math.max(hit,-d)}
     else if(d>0){floatText(sp.x,sp.y,'+'+d,'#96ec8e');sfx('heal')}
-    else if(s.u.dead){floatText(sp.x,sp.y,'파괴','#ff5a45',38);hit=Math.max(hit,2)}
+    else if(s.u.dead){floatText(sp.x,sp.y,s.u.gone||'파괴',s.u.gone?'#9fd0ff':'#ff5a45',38);hit=Math.max(hit,2)}
     else if(s.sh&&!s.u.shield){floatText(sp.x,sp.y,'막음','#cfe9ff',38);sfx('block')}
     if(s.u.frozen>s.fr){floatText(sp.x,sp.y-40,'빙결','#cfe9ff',34);sfx('freeze')}}
   g.p.forEach((p,i)=>{const d=p.life-lf[i];if(!d)return;const h=heroPos(i);floatText(h.x+70,h.y-20,(d>0?'+':'')+d,d>0?'#96ec8e':'#ff5a45',58);
@@ -353,7 +353,7 @@ function drawModal(k){const m=V.modal;k.fillStyle='#05070dc8';k.fillRect(0,0,VW,
   else if(m.t==='quit'){const[x,y]=panel(520,250);T(k,'결투를 그만둘까요?',VW/2,y+70,`900 34px ${SERIF}`,'#f6ead0');T(k,'그만두면 진 것으로 처리됩니다.',VW/2,y+120,`500 18px ${SANS}`,'#f0e5cdc0');
     button(k,mbtns,'home',VW/2-210,y+164,200,54,'그만두기',{size:19});button(k,mbtns,'close',VW/2+10,y+164,200,54,'계속하기',{gold:true,size:19,weight:900})}
   else{const cols=L.port?1:2,pw=Math.min(860,VW-28),f=`500 16.5px ${SANS}`,f2=`500 14px ${SANS}`,cw=(pw-80)/cols-20;
-    const rules=['시작할 때 손패에서 바꾸고 싶은 카드를 골라 한 번 다시 뽑을 수 있습니다.','상대 라이프 '+E.LIFE+'을 0으로 만들면 이깁니다. 덱이 비어 카드를 못 뽑으면 집니다.','공명: 내 필드에 같은 속성 유니트가 3장 이상이면 그 유니트들의 AP가 1 오릅니다.','코스트는 매 턴 1씩 늘어 10까지 찹니다. 후공은 자기 1·2·4번째 턴에 1을 더 받습니다.','손패 카드를 내 필드로 끌어다 놓으면 냅니다. 마법·아이템은 대상 유니트로 끌어다 놓습니다.','금색으로 빛나는 내 유니트에서 상대 유니트로 끌면 공격합니다. 유니트는 낸 다음 턴부터 공격합니다.','상대에게 수호 유니트가 없으면 상대 초상화(라이프)를 바로 공격할 수 있습니다. 수호가 있으면 수호부터 쓰러뜨려야 합니다.','피해는 공격한 쪽 AP에서 받는 쪽 DP를 뺀 값이고 최소 1입니다. 양쪽이 동시에 피해를 줍니다.','지형은 양쪽의 해당 속성 유니트를 모두 강하게 합니다.','함정은 뒤집어 깔아 두는 카드입니다. 상대가 조건에 맞는 카드를 쓰면 저절로 발동하고 사라집니다. 2장까지 깔 수 있습니다.','카드를 누르고 있거나 마우스를 올리면 크게 보입니다. Esc: 선택 취소 · E: 턴 끝내기 · M: 소리'].map(s=>wrap(MC,s,pw-100,f));
+    const rules=['시작할 때 손패에서 바꾸고 싶은 카드를 골라 한 번 다시 뽑을 수 있습니다.','상대 라이프 '+E.LIFE+'을 0으로 만들면 이깁니다. 덱이 비어 카드를 못 뽑으면 집니다.','공명: 내 필드에 같은 속성 유니트가 3장 이상이면 그 유니트들의 AP가 1 오릅니다.','코스트는 매 턴 1씩 늘어 10까지 찹니다. 후공은 첫 두 턴에 1을 더 받습니다.','손패 카드를 내 필드로 끌어다 놓으면 냅니다. 마법·아이템은 대상 유니트로 끌어다 놓습니다.','금색으로 빛나는 내 유니트에서 상대 유니트로 끌면 공격합니다. 유니트는 낸 다음 턴부터 공격합니다.','상대에게 수호 유니트가 없으면 상대 초상화(라이프)를 바로 공격할 수 있습니다. 수호가 있으면 수호부터 쓰러뜨려야 합니다.','피해는 공격한 쪽 AP에서 받는 쪽 DP를 뺀 값이고 최소 1입니다. 양쪽이 동시에 피해를 줍니다.','지형은 양쪽의 해당 속성 유니트를 모두 강하게 합니다.','함정은 뒤집어 깔아 두는 카드입니다. 상대가 조건에 맞는 카드를 쓰면 저절로 발동하고 사라집니다. 2장까지 깔 수 있습니다.','카드를 누르고 있거나 마우스를 올리면 크게 보입니다. Esc: 선택 취소 · E: 턴 끝내기 · M: 소리'].map(s=>wrap(MC,s,pw-100,f));
     const ents=Object.entries(KW).map(([n,s])=>[n,wrap(MC,s,cw,f2)]),rowH=[];ents.forEach(([,l],j)=>{const r=Math.floor(j/cols);rowH[r]=Math.max(rowH[r]||0,24+l.length*17+8)});
     const h=96+rules.reduce((a,l)=>a+l.length*24,0)+18+rowH.reduce((a,b)=>a+b,0)+84,[x,y]=panel(pw,h);T(k,'규칙',x+40,y+52,`900 36px ${SERIF}`,'#ffd76a','left');let yy=y+100;
     for(const l of rules)l.forEach((s,j)=>{T(k,(j?'':'· ')+s,x+(j?56:40),yy,f,'#f0e5cd','left');yy+=24});yy+=18;
