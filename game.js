@@ -106,7 +106,7 @@ function legendBg(k,c){let h=7;for(const ch of c.id||'x')h=(h*31+ch.charCodeAt(0
 const GR5=['커먼','언커먼','레어','에픽','전설'],BRASS=['#f0dba8','#7a5c26'],GOLD=['#fff3b0','#d9941a'],RAIN=['#ff7a8a','#ffc46a','#fff59a','#8dffa8','#7ad4ff','#c79aff','#ff8ae0','#ff7a8a'];
 function dia(k,x,y,w,h){k.beginPath();k.moveTo(x,y-h);k.lineTo(x+w,y);k.lineTo(x,y+h);k.lineTo(x-w,y);k.closePath()}
 function frame(k,c,l){const gi=Math.max(0,GR5.indexOf(c.grade));
-  if(gi<2){k.strokeStyle=l;k.lineWidth=gi?3:2.5;rr(k,6,6,288,408,11);k.stroke();
+  if(gi<2){if(gi){k.save();rr(k,6,6,288,408,11);k.clip();k.shadowColor='#3fd070';k.shadowBlur=18;k.strokeStyle='#3fd070aa';k.lineWidth=8;rr(k,4,4,292,412,13);k.stroke();k.stroke();k.restore()}k.strokeStyle=l;k.lineWidth=gi?3:2.5;rr(k,6,6,288,408,11);k.stroke();
     if(gi){k.save();k.globalAlpha=.75;k.setLineDash([2,6]);k.lineWidth=1.6;rr(k,12.5,12.5,275,395,7);k.stroke();k.restore();
       for(const[x,y,w,h]of[[6,210,5,11],[294,210,5,11],[150,414,11,5]]){k.fillStyle=l;dia(k,x,y,w,h);k.fill();k.strokeStyle='#0009';k.lineWidth=1;k.stroke()}}return}
   const[a,b]=gi>2?GOLD:BRASS,tint=gi===2?'#3f8cff':'#b44cff',met=lg(k,0,0,300,420,a,b,a,b,a);   /* 레어는 사파이어빛, 에픽은 보랏빛이 감돎 */
