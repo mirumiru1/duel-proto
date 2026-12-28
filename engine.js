@@ -24,7 +24,7 @@ class Game{
   shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(this.r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
   draw(i){const p=this.p[i];if(!p.deck.length){this.end(1-i,'덱');return}const c=p.deck.pop();if(p.hand.length<MAXHAND)p.hand.push(c);else p.grave.push(c)}
   end(w,why){if(this.win===null){this.win=w;this.why=why}}
-  life(i,n){const p=this.p[i];p.life=Math.min(LIFE,p.life+n);if(p.life<=0)this.end(1-i,'라이프')}
+  life(i,n){const p=this.p[i];p.life=Math.min(p.maxLife||LIFE,p.life+n);if(p.life<=0)this.end(1-i,'라이프')}
   aura(u,i,s){let v=0;if(this.terrain&&this.terrain.el===u.c.el)v+=this.terrain.aura[s]||0;
     for(const e of this.p[i].ench)if(e.aura&&!e.aura.foe&&(!e.aura.el||e.el===u.c.el))v+=e.aura[s]||0;
     for(const e of this.p[1-i].ench)if(e.aura&&e.aura.foe)v+=e.aura[s]||0;return v}
