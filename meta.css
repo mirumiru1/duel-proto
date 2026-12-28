@@ -77,3 +77,39 @@ header h1{font-size:26px}header .wallet{grid-column:1/-1}
 #toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,20px);z-index:12;max-width:88vw;padding:10px 18px;border-radius:99px;background:#0a0e19f2;border:1px solid #d2ac64;color:#f0e5cd;font:700 14px "Malgun Gothic",sans-serif;opacity:0;pointer-events:none;transition:.2s}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 @media (prefers-reduced-motion:reduce){.flip{animation:none}#toast{transition:none}}
+
+/* 아래 탭 */
+#meta section{padding-bottom:110px}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:6;display:grid;grid-template-columns:repeat(4,1fr);background:#0a0e19f5;border-top:1px solid #d2ac6466;padding-bottom:env(safe-area-inset-bottom)}
+nav button{display:flex;flex-direction:column;align-items:center;gap:1px;min-height:60px;padding:8px 0 6px;background:none;border:0;font-weight:800!important;font-size:13px!important;color:#f0e5cd90!important}
+nav button i{display:block;height:24px}nav button.on{color:#ffd76a!important;box-shadow:0 3px 0 #ffd76a inset}
+/* 홈의 출전 덱 */
+.mydeck{display:grid;grid-template-columns:76px 1fr;gap:12px;align-items:center;width:100%;margin-top:14px;padding:10px;border-radius:14px;border:1.5px solid #5b6a8c;background:#10182c;text-align:left}
+.mydeck canvas{width:100%;height:auto}.mydeck div{display:flex;flex-direction:column}.mydeck small{color:#f0e5cd90;font-size:12.5px}.mydeck b{font:900 20px "Noto Serif KR","Batang",serif}
+.mydeck span{color:#b9e6a8;font-size:13.5px}.mydeck.bad span,.deckcard .bad{color:#ffb3a5}.mydeck em{font-style:normal;color:#8fd0ff;font-size:13.5px;margin-top:2px}
+.empty{display:flex;align-items:center;justify-content:center;aspect-ratio:308/432;border:1.5px dashed #5b6a8c;border-radius:8px;color:#f0e5cd70;font-size:13px}
+.modes{margin-top:14px}
+/* 덱 목록 */
+.decks{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.deckcard{position:relative;display:flex;flex-direction:column;gap:3px;padding:10px;border-radius:14px;background:#10182c;border:1.5px solid #2f3c5c;text-align:center}
+.deckcard.on{border-color:#ffd76a;box-shadow:0 0 18px #ffd76a30}.deckcard canvas{width:100%;height:auto}
+.deckcard b{font:900 18px "Noto Serif KR","Batang",serif}.deckcard span{font-size:13px;color:#b9e6a8}
+.deckcard em{position:absolute;top:6px;left:6px;font-style:normal;font-size:12px;font-weight:900;background:#ffd76a;color:#201503;border-radius:99px;padding:1px 9px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}.two .b{padding:6px 4px}
+/* 덱 꾸미기 */
+.sticky{position:sticky;top:0;z-index:3;margin:0 -14px;padding:4px 14px 8px;background:#0c1222f7;border-bottom:1px solid #d2ac6455}
+.sticky .row3{margin:6px 0}.sticky .b{min-height:38px;padding:4px 6px;font-size:13.5px}
+.sticky .curve{height:34px}.sticky .mine{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;max-height:none;padding:6px}.sticky .pill{flex:none}
+/* 뽑기 */
+.banner{display:grid;grid-template-columns:120px 1fr;gap:12px;align-items:center;margin:12px 0;padding:14px;border-radius:16px;border:1.5px solid var(--c);background:radial-gradient(circle at 15% 50%,color-mix(in srgb,var(--c) 28%,transparent),transparent 60%),#10182c}
+.btxt{display:flex;flex-direction:column;gap:6px;min-width:0}.btxt b{font:900 24px "Noto Serif KR","Batang",serif;color:var(--c)}.btxt small{color:#f0e5cdc0;font-size:13.5px}.btxt .chip{min-height:32px;padding:2px 10px;font-size:13px}
+.packart{position:relative;height:130px;filter:drop-shadow(0 0 14px var(--c))}
+.packart canvas{position:absolute;left:50%;top:50%;width:78px;height:auto;transform:translate(-50%,-50%) rotate(-14deg) translateX(-18px)}
+.packart canvas:nth-child(2){transform:translate(-50%,-50%) rotate(12deg) translateX(18px)}.packart canvas:nth-child(3){transform:translate(-50%,-54%)}
+.slot{position:relative;padding:0!important;background:none!important;border:0!important;border-radius:10px;animation:deal .35s both}
+.slot canvas{display:block;width:100%;height:auto}.slot:not(.open){animation:deal .35s both,wob 1.6s .5s infinite}
+.slot.open{animation:flip .45s both;cursor:default!important}
+.slot.g2{filter:drop-shadow(0 0 10px #6fb4ff)}.slot.g3{filter:drop-shadow(0 0 16px #ffd76a)}
+@keyframes deal{from{opacity:0;transform:translateY(40px) scale(.8)}to{opacity:1;transform:none}}
+@keyframes wob{0%,100%{transform:rotate(0)}25%{transform:rotate(-1.5deg)}75%{transform:rotate(1.5deg)}}
+@media (prefers-reduced-motion:reduce){.slot,.slot:not(.open),.slot.open{animation:none}}

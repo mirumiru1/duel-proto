@@ -13,6 +13,7 @@ const COVER={불:'U747',물:'U527',숲:'U725',대지:'U414',금속:'U470',빛:'U
 /* 덱 편성·뽑기 화면(meta.js)에서 쓰는 카드 그림 한 장 */
 function cardCanvas(c,z=1){const v=document.createElement('canvas');v.width=Math.ceil(308*z);v.height=Math.ceil(432*z);const k=v.getContext('2d'),d=()=>{k.setTransform(z,0,0,z,0,0);k.clearRect(0,0,308,432);face(k,c)};
   Promise.all([c.pic?load(c.id):0,c.kind==='유니트'&&c.el!=='무'?load('bg_'+c.el):0]).then(d);return v}
+function backCanvas(z=1){const v=document.createElement('canvas');v.width=Math.ceil(308*z);v.height=Math.ceil(432*z);const k=v.getContext('2d');k.setTransform(z,0,0,z,0,0);back(k);return v}
 const STYLE={불:'빠르게 몰아쳐 끝냄',물:'얼리고 약하게 만듦',숲:'모일수록 강해짐',대지:'코인에 승부를 검',금속:'아이템으로 강해짐',빛:'막고 회복하며 버팀',암흑:'피를 빨고 되살림'};
 const KW={속공:'낸 턴에 바로 공격합니다.',수호:'상대는 이 유니트부터 공격해야 합니다. 수호가 있는 동안 라이프도 공격받지 않습니다.',관통:'상대 DP를 무시합니다.',흡혈:'전투로 준 피해만큼 라이프를 회복합니다.',재생:'내 턴 시작마다 HP를 1 회복합니다.',보호막:'처음 받는 피해를 한 번 막습니다.',무리:'같은 속성의 다른 내 유니트 수만큼 AP가 오릅니다(최대 3).',장비숙련:'아이템을 장착하면 AP와 DP가 1씩 오릅니다.',연격:'한 턴에 두 번 공격합니다.',빙결:'다음 자기 턴에 공격하지 못합니다.',코인:'싸울 때마다 던져 앞면 수만큼 능력이 바뀝니다.'};
 const ICON={아이템:new Path2D('M12 52 42 22 50 6l8 8-16 8M8 44l12 12M14 50l-6 8'),마법:new Path2D('M32 4l7 19 21 1-16 13 6 21-18-12-18 12 6-21L4 24l21-1z'),지형:new Path2D('M3 54 24 18l11 18 8-12 18 30zM17 30l7 5 6-6'),
@@ -411,6 +412,6 @@ app.ticker.add(tk=>{const dt=Math.min(.05,tk.deltaMS/1000);now=performance.now()
   bgDraw();hudDraw();syncCards();arrowDraw();previewDraw();overlaysDraw()});
 window.DUEL={get g(){return g},get me(){return me},get busy(){return busy},get scene(){return scene},get V(){return V},get sel(){return sel},get btns(){return V.modal?mbtns:btns},get L(){return L},
   screen:(x,y)=>[x*SC+OX,y*SC+OY],hero:i=>heroPos(i),sync:()=>reconcile(),get VW(){return VW},get VH(){return VH},
-  begin,finish,cardCanvas,COL,GRADE,STYLE,sfx:n=>{audio();sfx(n)},get mute(){return opt.mute},toggleMute(){opt.mute=!opt.mute;save();if(!opt.mute){audio();sfx('click')}}};
+  begin,finish,cardCanvas,backCanvas,COL,GRADE,STYLE,sfx:n=>{audio();sfx(n)},get mute(){return opt.mute},toggleMute(){opt.mute=!opt.mute;save();if(!opt.mute){audio();sfx('click')}}};
 resize();await Promise.all(Object.values(COVER).map(load));startScene();
 })();
