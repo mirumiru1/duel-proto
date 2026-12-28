@@ -123,5 +123,5 @@ nav button i{display:block;height:24px}nav button.on{color:#ffd76a!important;box
 .fan canvas:nth-child(4){transform:translateX(-50%) rotate(14deg)}.fan canvas:nth-child(5){transform:translateX(-50%) rotate(28deg)}.fan canvas:nth-child(3){z-index:2}
 .tap{font:800 19px inherit;color:#f6ead0;animation:pulse 1.6s infinite}.ver{color:#f0e5cd60;font-size:12px;margin:0}
 @keyframes pulse{50%{opacity:.35}}
-.slot.g2{filter:drop-shadow(0 0 8px #e6edf7)}.slot.g3{filter:drop-shadow(0 0 13px #ffcf4a)}.slot.g4{filter:drop-shadow(0 0 10px #ff9de6) drop-shadow(0 0 16px #7ad4ff)}
+.slot.g1{filter:drop-shadow(0 0 6px #5fd47e)}.slot.g2{filter:drop-shadow(0 0 9px #5aa8ff)}.slot.g3{filter:drop-shadow(0 0 13px #d65ad0)}.slot.g4{filter:drop-shadow(0 0 10px #ffd24a) drop-shadow(0 0 16px #7ad4ff)}
 @media (prefers-reduced-motion:reduce){.tap{animation:none}}

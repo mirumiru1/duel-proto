@@ -8,7 +8,7 @@ const R=.72, SERIF='"Noto Serif KR","Batang","바탕",serif', SANS='"Noto Sans K
 const E=Engine, BY=Object.fromEntries(CARDS.map(c=>[c.id,c])), EL=Object.keys(DECKS);
 const COL={불:['#ff8a3c','#8a2410','#1d0906'],물:['#62b8ff','#15508f','#06111f'],숲:['#84d86e','#22602a','#071407'],대지:['#e3a85e','#70461a','#170d04'],
   금속:['#bccada','#4a586a','#0c1016'],빛:['#ffe07a','#8f6e12','#1a1404'],암흑:['#bd8cf2','#4a2376','#0d0616'],무:['#ffd98a','#5a4422','#0b0a14']};
-const GRADE={커먼:'#8d929b',언커먼:'#d9c9b0',레어:'#e6edf7',에픽:'#ffcf4a',전설:'#ff9de6'};   /* 속성 색과 겹치지 않게 재질로 구분: 무쇠·백동·은·금·무지개 */
+const GRADE={커먼:'#b8bcc4',언커먼:'#5fd47e',레어:'#5aa8ff',에픽:'#d65ad0',전설:'#ffd24a'};   /* 등급 표시 색: 회색·초록·파랑·자주·금 (오른쪽 위 다이아, 등급 칩, 아래 보석) */
 const COVER={불:'U747',물:'U527',숲:'U725',대지:'U414',금속:'U470',빛:'U468',암흑:'U622'};
 /* 덱 편성·뽑기 화면(meta.js)에서 쓰는 카드 그림 한 장 */
 function cardCanvas(c,z=1){const v=document.createElement('canvas');v.width=Math.ceil(308*z);v.height=Math.ceil(432*z);const k=v.getContext('2d'),d=()=>{k.setTransform(z,0,0,z,0,0);k.clearRect(0,0,308,432);face(k,c)};
@@ -102,24 +102,30 @@ function legendBg(k,c){let h=7;for(const ch of c.id||'x')h=(h*31+ch.charCodeAt(0
   k.fillStyle=rg(k,150,175,4,150,'#fff3c066','#ffd76a00');k.fillRect(0,0,300,420);
   for(let i=0;i<46;i++){const x=rnd()*300,y=rnd()*420,r=rnd()*1.5+.3;k.fillStyle=i%5?'#ffffffb0':'#ffe08ae0';k.beginPath();k.arc(x,y,r,0,7);k.fill()}
   k.fillStyle=lg(k,0,260,0,420,'#0000','#000b');k.fillRect(0,0,300,420)}
-/* 등급별 카드 틀: 커먼은 민무늬, 올라갈수록 금속 광택·안쪽 줄·모서리 장식·옆 장식 */
-const GR5=['커먼','언커먼','레어','에픽','전설'],GMET=[['#a3a8b2','#6b7079'],['#efe4d2','#8f8472'],['#ffffff','#8a97ab'],['#fff3b0','#d9941a'],['#fff6c0','#e0a020']],RAIN=['#ff7a8a','#ffc46a','#fff59a','#8dffa8','#7ad4ff','#c79aff','#ff8ae0','#ff7a8a'];
-function frame(k,c,l){const gi=Math.max(0,GR5.indexOf(c.grade)),[a,b]=GMET[gi];
-  if(!gi){k.strokeStyle='#7d828c';k.lineWidth=2.5;rr(k,6,6,288,408,11);k.stroke();return}
-  if(gi>2){k.save();rr(k,6,6,288,408,11);k.clip();k.fillStyle=lg(k,0,0,300,420,'#fff0','#fff0',a+(gi>3?'40':'26'),'#fff0','#fff0',a+'1c','#fff0');k.fillRect(0,0,300,420);k.restore()}
-  k.save();if(gi>2){k.shadowColor=gi>3?'#ffffff':b;k.shadowBlur=gi>3?18:10}k.strokeStyle=gi>3?lg(k,0,0,300,420,...RAIN):lg(k,0,0,300,420,a,b,a,b,a);k.lineWidth=[0,3,4.5,6,8][gi];rr(k,6,6,288,408,11);k.stroke();k.restore();
-  if(gi>1){k.strokeStyle=a;k.lineWidth=1.3;rr(k,13,13,274,394,7);k.stroke()}
-  if(gi===2)for(const[x,y]of[[13,13],[287,13],[13,407],[287,407]]){k.fillStyle=rg(k,x-1,y-1,.5,5,'#fff',b);k.beginPath();k.arc(x,y,4.5,0,7);k.fill();k.strokeStyle='#0009';k.lineWidth=1;k.stroke()}
-  if(gi>2){const z=gi>3?44:30;for(const sx of[1,-1])for(const sy of[1,-1]){k.save();k.translate(sx>0?5:295,sy>0?415:5);k.scale(sx,sy);k.fillStyle=lg(k,0,-z,z,0,a,b);k.beginPath();k.moveTo(0,0);k.lineTo(z,0);k.lineTo(z*.62,-z*.2);k.lineTo(z*.34,-z*.34);k.lineTo(z*.2,-z*.62);k.lineTo(0,-z);k.closePath();k.fill();k.strokeStyle='#0009';k.lineWidth=1;k.stroke();
-      k.fillStyle='#fff';k.beginPath();k.arc(z*.2,-z*.2,gi>3?3.2:2.2,0,7);k.fill();k.restore()}}
-  if(gi>3)for(const[x,y,w,h]of[[6,210,9,26],[294,210,9,26],[150,414,30,8]]){k.fillStyle=lg(k,x-w,y-h,x+w,y+h,a,b,a);k.beginPath();k.moveTo(x,y-h);k.lineTo(x+w,y);k.lineTo(x,y+h);k.lineTo(x-w,y);k.closePath();k.fill();k.strokeStyle='#0009';k.lineWidth=1;k.stroke()}}
-/* 등급 보석: 커먼 1개 ~ 전설 5개 (카드 아래 가운데) */
-function gems(k,c){const gi=Math.max(0,GR5.indexOf(c.grade)),[a,b]=GMET[gi],n=gi+1,w=n*16+12;k.fillStyle='#0b0d13';rr(k,150-w/2,400,w,17,8.5);k.fill();k.strokeStyle=gi>3?'#fff6c0':b;k.lineWidth=1.4;k.stroke();
-  for(let i=0;i<n;i++){const x=150-(n-1)*8+i*16;k.fillStyle=gi>3?RAIN[i+1]:lg(k,x-5,402,x+5,415,a,b);k.beginPath();k.moveTo(x,402.5);k.lineTo(x+5.5,408.5);k.lineTo(x,414.5);k.lineTo(x-5.5,408.5);k.closePath();k.fill()}}
+/* 등급별 카드 틀 (v0.3.3): 커먼 = 속성 색 민무늬, 언커먼 = 속성 색 + 잔무늬, 레어 = 고풍스러운 황동, 에픽 = 화려한 금, 전설 = 무지개 */
+const GR5=['커먼','언커먼','레어','에픽','전설'],BRASS=['#f0dba8','#7a5c26'],GOLD=['#fff3b0','#d9941a'],RAIN=['#ff7a8a','#ffc46a','#fff59a','#8dffa8','#7ad4ff','#c79aff','#ff8ae0','#ff7a8a'];
+function dia(k,x,y,w,h){k.beginPath();k.moveTo(x,y-h);k.lineTo(x+w,y);k.lineTo(x,y+h);k.lineTo(x-w,y);k.closePath()}
+function frame(k,c,l){const gi=Math.max(0,GR5.indexOf(c.grade));
+  if(gi<2){k.strokeStyle=l;k.lineWidth=gi?3:2.5;rr(k,6,6,288,408,11);k.stroke();
+    if(gi){k.save();k.globalAlpha=.75;k.setLineDash([2,6]);k.lineWidth=1.6;rr(k,12.5,12.5,275,395,7);k.stroke();k.restore();
+      for(const[x,y,w,h]of[[6,210,5,11],[294,210,5,11],[150,414,11,5]]){k.fillStyle=l;dia(k,x,y,w,h);k.fill();k.strokeStyle='#0009';k.lineWidth=1;k.stroke()}}return}
+  const[a,b]=gi>2?GOLD:BRASS,tint=gi===2?'#3f8cff':'#b44cff',met=lg(k,0,0,300,420,a,b,gi<4?tint:a,b,a,gi<4?tint:b,a);   /* 레어는 사파이어빛, 에픽은 보랏빛이 감돎 */
+  {const sh=gi>3?a:tint;k.save();rr(k,6,6,288,408,11);k.clip();k.fillStyle=lg(k,0,0,300,420,sh+'00',sh+'00',sh+(gi>3?'40':gi>2?'3a':'2a'),sh+'00',sh+'00',sh+'22',sh+'00');k.fillRect(0,0,300,420);k.restore()}
+  k.save();{k.shadowColor=gi>3?'#ffffff':tint;k.shadowBlur=gi>3?18:gi>2?16:11}k.strokeStyle=gi>3?lg(k,0,0,300,420,...RAIN):met;k.lineWidth=[0,0,4.5,6.5,8][gi];rr(k,6,6,288,408,11);k.stroke();k.restore();
+  k.strokeStyle=a;k.lineWidth=1.3;rr(k,13,13,274,394,7);k.stroke();
+  if(gi===2){/* 고풍: 모서리 곡선 장식 + 징 */k.strokeStyle=met;k.lineWidth=2.2;for(const[x,y,r0]of[[13,13,0],[287,13,.5],[287,407,1],[13,407,1.5]]){k.beginPath();k.arc(x,y,20,r0*Math.PI,(r0+.5)*Math.PI);k.stroke();k.beginPath();k.arc(x,y,12,r0*Math.PI,(r0+.5)*Math.PI);k.stroke();
+      k.fillStyle=rg(k,x-1,y-1,.5,5.5,'#fff','#2f7bff');k.beginPath();k.arc(x,y,5,0,7);k.fill();k.strokeStyle='#0009';k.lineWidth=1;k.stroke();k.strokeStyle=met;k.lineWidth=2.2}}
+  if(gi>2){const z=gi>3?44:36;for(const sx of[1,-1])for(const sy of[1,-1]){k.save();k.translate(sx>0?5:295,sy>0?415:5);k.scale(sx,sy);k.fillStyle=lg(k,0,-z,z,0,a,b);k.beginPath();k.moveTo(0,0);k.lineTo(z,0);k.lineTo(z*.62,-z*.2);k.lineTo(z*.34,-z*.34);k.lineTo(z*.2,-z*.62);k.lineTo(0,-z);k.closePath();k.fill();k.strokeStyle='#0009';k.lineWidth=1;k.stroke();
+      k.fillStyle=gi>3?'#fff':rg(k,z*.2-1,-z*.2-1,.5,5,'#fff','#b44cff');k.beginPath();k.arc(z*.2,-z*.2,gi>3?3.2:4.5,0,7);k.fill();k.restore()}
+    for(const[x,y,w,h]of[[6,210,9,26],[294,210,9,26],[150,414,30,8]]){k.fillStyle=lg(k,x-w,y-h,x+w,y+h,a,b,a);dia(k,x,y,w,h);k.fill();k.strokeStyle='#0009';k.lineWidth=1;k.stroke()}
+    if(gi===3){k.strokeStyle=a;k.lineWidth=1;rr(k,17,17,266,386,5);k.stroke()}}}
+/* 등급 보석: 커먼 1개 ~ 전설 5개 (카드 아래 가운데). 색은 오른쪽 위 다이아와 같음 */
+function gems(k,c){const gi=Math.max(0,GR5.indexOf(c.grade)),col=GRADE[c.grade]||'#bbb',n=gi+1,w=n*16+12;k.fillStyle='#0b0d13';rr(k,150-w/2,400,w,17,8.5);k.fill();k.strokeStyle=col;k.lineWidth=1.4;k.stroke();
+  for(let i=0;i<n;i++){k.fillStyle=col;dia(k,150-(n-1)*8+i*16,408.5,5.5,6);k.fill()}}
 function banner(k,c,l,m,d){k.fillStyle=lg(k,16,0,284,0,m,d);rr(k,16,14,268,38,6);k.fill();k.strokeStyle=l;k.lineWidth=1.6;k.stroke();
   k.fillStyle=rg(k,28,26,2,30,'#fff',l,m);k.beginPath();k.arc(34,33,25,0,7);k.fill();k.strokeStyle='#fff';k.lineWidth=2.6;k.stroke();
   T(k,c.cost,34,35,`900 31px ${SANS}`,'#fff','center','#0009',4);T(k,c.name,66,34,fit(k,c.name,188,900,20,SERIF),c.grade==='전설'||c.grade==='에픽'?'#ffe9a0':'#fff','left','#000a',3);
-  k.fillStyle=GRADE[c.grade]||'#bbb';k.beginPath();k.moveTo(268,24);k.lineTo(277,34);k.lineTo(268,44);k.lineTo(259,34);k.closePath();k.fill();k.strokeStyle='#0008';k.lineWidth=1;k.stroke()}
+  k.fillStyle=GRADE[c.grade]||'#bbb';dia(k,267,33,11,13);k.fill();k.strokeStyle='#000a';k.lineWidth=1.2;k.stroke();k.fillStyle='#ffffff88';k.beginPath();k.moveTo(267,20);k.lineTo(278,33);k.lineTo(267,29);k.closePath();k.fill()}
 /* 손패·확대용 카드 앞면 */
 function face(k,c,o={}){const[l,m,d]=body(k,c,true),unit=c.kind==='유니트';
   if(!unit){k.save();rr(k,22,62,256,176,5);k.clip();k.fillStyle='#0d0707';k.fillRect(22,62,256,176);const im=cpic(c);
@@ -127,7 +133,7 @@ function face(k,c,o={}){const[l,m,d]=body(k,c,true),unit=c.kind==='유니트';
     k.restore();k.strokeStyle=l;k.lineWidth=1.6;rr(k,22,62,256,176,5);k.stroke()}
   frame(k,c,l);banner(k,c,l,m,d);
   const y0=unit?292:250;k.fillStyle='rgba(16,8,6,.9)';rr(k,16,y0,268,408-y0-2,6);k.fill();k.strokeStyle=l;k.lineWidth=1.6;k.stroke();
-  T(k,c.kind,28,y0+15,`700 12px ${SANS}`,l,'left');k.font=`800 12px ${SANS}`;{const gw=k.measureText(c.grade).width+16;k.fillStyle=c.grade==='전설'?lg(k,274-gw,0,274,0,...RAIN.slice(0,6)):GRADE[c.grade]||l;rr(k,274-gw,y0+6,gw,18,9);k.fill();T(k,c.grade,274-gw/2,y0+15.5,`800 12px ${SANS}`,'#10131a','center')}
+  T(k,c.kind,28,y0+15,`700 12px ${SANS}`,l,'left');k.font=`800 12px ${SANS}`;{const gw=k.measureText(c.grade).width+16;k.fillStyle=GRADE[c.grade]||l;rr(k,274-gw,y0+6,gw,18,9);k.fill();T(k,c.grade,274-gw/2,y0+15.5,`800 12px ${SANS}`,'#10131a','center')}
   k.strokeStyle=m;k.lineWidth=1;k.beginPath();k.moveTo(28,y0+26);k.lineTo(272,y0+26);k.stroke();
   const txt=c.text||'효과 없음',maxL=unit?3:7;let fs=unit?13.5:16,lines;do{lines=wrap(k,txt,244,`500 ${fs}px ${SANS}`);if(lines.length<=maxL)break;fs-=1}while(fs>9);
   const lh=fs*1.28;lines.slice(0,maxL+1).forEach((s,i)=>T(k,s,28,y0+36+lh*i+lh*.2,`500 ${fs}px ${SANS}`,c.text?'#fff':'#fff8','left'));
