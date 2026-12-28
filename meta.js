@@ -161,7 +161,7 @@ function gachaView(){const P=M.pack,r=P.rate,el=ui.packEl,ban=(color,title,sub,m
 function shopView(){const T=M.ticket,soon=()=>toast('실제 결제는 아직 연결하지 않았습니다'),item=(a,b,p)=>h('div','pack',h('b',null,a),h('small',null,b),btn(p,soon));return h('section',null,head('상점'),
   h('h3',null,'보석으로 사는 것'),h('div','packs',h('div','pack',h('b',null,`입장권 ${T.n}장`),h('small',null,`${T.min}분에 1장씩 저절로 회복됩니다`),btn(`보석 ${T.gem}`,()=>{if(S.gem<T.gem)return toast(`보석이 ${T.gem-S.gem}개 모자랍니다`);S.gem-=T.gem;S.tk+=T.n;save();render()},'gold'))),
   h('h3',null,'결제 상품 (가격 표시만 · 결제 연결 전)'),h('div','packs',item('보석 300','첫 구매 2배','3,300원'),item('보석 1,000','','9,900원'),item('시작 패키지','속성 팩 10개 + 희귀 1장 선택 · 한 번만','5,500원'),item('속성 덱 패키지','고른 속성의 완성 덱 40장 · 내용 공개','11,000원'),item('월 이용권','30일 동안 매일 보석 30','5,500원')),
-  h('h3',null,'시험용'),h('div','packs',h('div','pack',h('b',null,'보석 500 받기'),h('small',null,'만드는 동안 뽑기·조각 구매를 해 보기 위한 버튼입니다. 출시 때 없앱니다'),btn('받기',()=>{S.gem+=500;save();render()})),
+  h('h3',null,'시험용'),h('div','packs',h('div','pack',h('b',null,'골드·보석 99999로 채우기'),h('small',null,'만드는 동안 뽑기·조각 구매를 해 보기 위한 버튼입니다. 출시 때 없앱니다'),btn('채우기',()=>{S.gold=S.gem=99999;save();render();toast('골드와 보석을 99999로 채웠습니다')})),
     h('div','pack',h('b',null,'처음부터 다시'),h('small',null,'이 기기에 저장된 카드·덱·재화를 모두 지웁니다'),btn(ui.wipe?'정말 지울까요?':'저장 지우기',()=>{if(ui.wipe){S=fresh();save();view='home';ui.wipe=false}else ui.wipe=true;render()},'warn'))))}
 
 /* ===== game.js와 주고받는 것 ===== */
