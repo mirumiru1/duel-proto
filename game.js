@@ -109,10 +109,10 @@ function frame(k,c,l){const gi=Math.max(0,GR5.indexOf(c.grade));
   if(gi<2){k.strokeStyle=l;k.lineWidth=gi?3:2.5;rr(k,6,6,288,408,11);k.stroke();
     if(gi){k.save();k.globalAlpha=.75;k.setLineDash([2,6]);k.lineWidth=1.6;rr(k,12.5,12.5,275,395,7);k.stroke();k.restore();
       for(const[x,y,w,h]of[[6,210,5,11],[294,210,5,11],[150,414,11,5]]){k.fillStyle=l;dia(k,x,y,w,h);k.fill();k.strokeStyle='#0009';k.lineWidth=1;k.stroke()}}return}
-  const[a,b]=gi>2?GOLD:BRASS,tint=gi===2?'#3f8cff':'#b44cff',met=lg(k,0,0,300,420,a,b,gi<4?tint:a,b,a,gi<4?tint:b,a);   /* 레어는 사파이어빛, 에픽은 보랏빛이 감돎 */
-  {const sh=gi>3?a:tint;k.save();rr(k,6,6,288,408,11);k.clip();k.fillStyle=lg(k,0,0,300,420,sh+'00',sh+'00',sh+(gi>3?'40':gi>2?'3a':'2a'),sh+'00',sh+'00',sh+'22',sh+'00');k.fillRect(0,0,300,420);k.restore()}
+  const[a,b]=gi>2?GOLD:BRASS,tint=gi===2?'#3f8cff':'#b44cff',met=lg(k,0,0,300,420,a,b,a,b,a);   /* 레어는 사파이어빛, 에픽은 보랏빛이 감돎 */
+  k.save();rr(k,6,6,288,408,11);k.clip();if(gi>3){k.fillStyle=lg(k,0,0,300,420,'#fff0','#fff0',a+'40','#fff0','#fff0',a+'1c','#fff0');k.fillRect(0,0,300,420)}else{/* 틀 안쪽을 따라 고르게 감도는 빛 */k.shadowColor=tint;k.shadowBlur=gi>2?26:20;k.strokeStyle=tint+(gi>2?'cc':'aa');k.lineWidth=gi>2?12:9;rr(k,4,4,292,412,13);k.stroke();k.stroke()}k.restore();
   k.save();{k.shadowColor=gi>3?'#ffffff':tint;k.shadowBlur=gi>3?18:gi>2?16:11}k.strokeStyle=gi>3?lg(k,0,0,300,420,...RAIN):met;k.lineWidth=[0,0,4.5,6.5,8][gi];rr(k,6,6,288,408,11);k.stroke();k.restore();
-  k.strokeStyle=a;k.lineWidth=1.3;rr(k,13,13,274,394,7);k.stroke();
+  k.strokeStyle=gi>3?a:tint;k.lineWidth=gi>3?1.3:1.6;rr(k,13,13,274,394,7);k.stroke();
   if(gi===2){/* 고풍: 모서리 곡선 장식 + 징 */k.strokeStyle=met;k.lineWidth=2.2;for(const[x,y,r0]of[[13,13,0],[287,13,.5],[287,407,1],[13,407,1.5]]){k.beginPath();k.arc(x,y,20,r0*Math.PI,(r0+.5)*Math.PI);k.stroke();k.beginPath();k.arc(x,y,12,r0*Math.PI,(r0+.5)*Math.PI);k.stroke();
       k.fillStyle=rg(k,x-1,y-1,.5,5.5,'#fff','#2f7bff');k.beginPath();k.arc(x,y,5,0,7);k.fill();k.strokeStyle='#0009';k.lineWidth=1;k.stroke();k.strokeStyle=met;k.lineWidth=2.2}}
   if(gi>2){const z=gi>3?44:36;for(const sx of[1,-1])for(const sy of[1,-1]){k.save();k.translate(sx>0?5:295,sy>0?415:5);k.scale(sx,sy);k.fillStyle=lg(k,0,-z,z,0,a,b);k.beginPath();k.moveTo(0,0);k.lineTo(z,0);k.lineTo(z*.62,-z*.2);k.lineTo(z*.34,-z*.34);k.lineTo(z*.2,-z*.62);k.lineTo(0,-z);k.closePath();k.fill();k.strokeStyle='#0009';k.lineWidth=1;k.stroke();
