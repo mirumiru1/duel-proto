@@ -27,9 +27,9 @@ header h1{font-size:26px}header .wallet{grid-column:1/-1}
 
 /* 처음·홈 */
 .first,.home{text-align:center}.title{font-size:46px;margin:22px 0 6px!important;text-shadow:0 3px 0 #000a}.sub{color:#f0e5cdc0;margin:0 0 16px}
-.starters{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.starters{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .starter{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 6px 10px;border-radius:12px;border:2px solid var(--c);background:linear-gradient(160deg,var(--d),#0e1424)}
-.starter canvas{width:100%;height:auto;border-radius:6px}.starter b{font:900 22px "Noto Serif KR","Batang",serif}.starter small{font-size:12.5px;color:#fffc}
+.starter canvas{width:100%;height:auto;border-radius:6px}.starter b{font:900 clamp(15px,4.2vw,22px) "Noto Serif KR","Batang",serif}.starter small{font-size:12.5px;color:#fffc}
 .home .top{display:flex;justify-content:center}
 .modes{display:grid;gap:10px;margin:22px 0 14px}
 .mode{display:flex;flex-direction:column;gap:2px;padding:16px 14px;border-radius:14px;border:1.5px solid #5b6a8c;background:linear-gradient(#222e52,#141c36);text-align:left}

@@ -1,5 +1,13 @@
 /* 카드 대전 규칙 + 컴퓨터 AI. 화면 없이 동작 (브라우저·node 공용) */
 (function(root){
+/* v0.5 테마: 속성마다 3개. reso = 같은 테마 유니트가 필드에 RESO장 이상일 때 그 유니트들이 얻는 것 */
+const THEMES={'용암 돌격대':{el:'불',reso:'ap',d:'속공으로 몰아쳐 라이프를 깎음'},'재의 주술단':{el:'불',reso:'ap',d:'마법을 쓸 때마다 불이 번짐'},'봉화 수비대':{el:'불',reso:'dp',d:'쓰러지며 터지고 상대 코스트를 묶음'},
+ '빙하 수비대':{el:'물',reso:'dp',d:'얼리고 약하게 만들어 버팀'},'조류 학파':{el:'물',reso:'dp',d:'카드를 뽑고 손패를 갈아 치움'},'심해 사냥단':{el:'물',reso:'ap',d:'상대 유니트를 덱으로 돌려보냄'},
+ '늑대 무리':{el:'숲',reso:'ap',d:'분신을 불려 수로 밀어붙임'},'뿌리 수도회':{el:'숲',reso:'dp',d:'최대 코스트를 늘리고 회복함'},'가시 덩굴':{el:'숲',reso:'ap',d:'맹독으로 큰 유니트도 쓰러뜨림'},
+ '황야 유랑단':{el:'대지',reso:'ap',d:'코인에 걸고 모두 함께 강해짐'},'거석 수호대':{el:'대지',reso:'dp',d:'수호와 방어로 단단히 막음'},'광산 조합':{el:'대지',reso:'ap',d:'코스트를 벌고 상대 코스트를 깎음'},
+ '제국 포병대':{el:'금속',reso:'ap',d:'관통과 포격으로 직접 피해'},'철벽 기사단':{el:'금속',reso:'dp',d:'수호와 장비로 벽을 세움'},'태엽 공방':{el:'금속',reso:'ap',d:'분신을 찍어내고 싸게 냄'},
+ '여명 성가대':{el:'빛',reso:'dp',d:'끊임없이 회복하며 버팀'},'맹세 기사단':{el:'빛',reso:'ap',d:'보호막과 수호로 함께 싸움'},'별빛 심판소':{el:'빛',reso:'ap',d:'상대 유니트의 능력을 지움'},
+ '묘지 일족':{el:'암흑',reso:'ap',d:'쓰러져도 되살아나고 남김'},'흡혈 귀족':{el:'암흑',reso:'ap',d:'피를 빨며 라이프를 깎음'},'망각 교단':{el:'암흑',reso:'dp',d:'상대 덱과 코스트를 갉아먹음'}};
 const RESO=3, MAXF=5, MAXCOST=10, MAXHAND=10, LIFE=20, FACE=.8;   /* FACE: 컴퓨터가 유니트 교환 대신 라이프를 치는 정도 */
 const TXT={dmg:n=>`상대 유니트 하나에 피해 ${n}`,dmgAll:n=>`상대 모든 유니트에 피해 ${n}`,face:n=>`상대 라이프 -${n}`,heal:n=>`내 라이프 +${n}`,
  draw:n=>`카드 ${n}장 뽑기`,buffAll:n=>`다른 내 유니트 전부 AP +${n}`,guardAll:n=>`다른 내 유니트 전부 DP +${n}`,healAll:n=>`내 유니트 전부 HP ${n} 회복`,
@@ -29,7 +37,7 @@ class Game{
   draw(i){const p=this.p[i];if(!p.deck.length){this.end(1-i,'덱');return}const c=p.deck.pop();if(p.hand.length<MAXHAND)p.hand.push(c);else p.grave.push(c)}
   end(w,why){if(this.win===null){this.win=w;this.why=why}}
   life(i,n){const p=this.p[i];p.life=Math.min(p.maxLife||LIFE,p.life+n);if(p.life<=0)this.end(1-i,'라이프')}
-  aura(u,i,s){let v=0;if(s==='ap'&&u.c.el!=='무'){let n=0;for(const x of this.p[i].field)if(x.c.el===u.c.el)n++;if(n>=RESO)v++}   /* 공명: 같은 속성 유니트 RESO장 이상이면 그 유니트들 AP +1 */
+  aura(u,i,s){let v=0;if(u.c.th&&THEMES[u.c.th]&&THEMES[u.c.th].reso===s){let n=0;for(const x of this.p[i].field)if(x.c.th===u.c.th)n++;if(n>=RESO)v++}   /* 공명: 같은 속성 유니트 RESO장 이상이면 그 유니트들 AP +1 */
     if(this.terrain&&this.terrain.el===u.c.el)v+=this.terrain.aura[s]||0;
     for(const e of this.p[i].ench)if(e.aura&&!e.aura.foe&&(!e.aura.el||e.el===u.c.el))v+=e.aura[s]||0;
     for(const e of this.p[1-i].ench)if(e.aura&&e.aura.foe)v+=e.aura[s]||0;return v}
@@ -129,5 +137,5 @@ function think(g,i,level){level=level??1;const p=g.p[i],acts=[];
 function toClone(g,c,i,a){return a.play!==undefined?a:{atk:c.p[i].field[g.p[i].field.indexOf(a.atk)],to:a.to?c.p[1-i].field[g.p[1-i].field.indexOf(a.to)]:null}}
 function doAct(g,i,a){return a.play!==undefined?g.play(i,a.play,a.tg):g.attack(i,a.atk,a.to)}
 function aiTurn(g,level){const i=g.cur;for(let k=0;k<40&&g.win===null;k++){const a=think(g,i,level);if(!a||!doAct(g,i,a))break}}
-const api={Game,text,think,doAct,aiTurn,has,rng,TXT,LIFE,MAXCOST,MAXF,TARGET,RESO};if(typeof module!=='undefined')module.exports=api;else root.Engine=api;
+const api={Game,text,think,doAct,aiTurn,has,rng,TXT,LIFE,MAXCOST,MAXF,TARGET,RESO,THEMES};if(typeof module!=='undefined')module.exports=api;else root.Engine=api;
 })(this);
