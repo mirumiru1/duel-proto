@@ -19,10 +19,11 @@ const TXT={dmg:n=>`상대 유니트 하나에 피해 ${n}`,dmgAll:n=>`상대 모
  draw:n=>`카드 ${n}장 뽑기`,buffAll:n=>`다른 내 유니트 전부 AP +${n}`,guardAll:n=>`다른 내 유니트 전부 DP +${n}`,healAll:n=>`내 유니트 전부 HP ${n} 회복`,
  weaken:n=>`상대 유니트 하나 AP -${n}`,freeze:()=>`상대 유니트 하나 빙결`,mill:n=>`상대 덱 위 ${n}장 버리기`,revive:()=>`버린 더미의 유니트 1장을 손으로`,
  destroy:()=>`상대 유니트 하나 파괴`,cost:n=>`이번 턴 코스트 +${n}`,loss:n=>`내 라이프 -${n}`,buff:n=>`내 유니트 하나 AP +${n}`,
- ramp:n=>`내 최대 코스트 +${n}`,tax:n=>`상대의 다음 턴 코스트 -${n}`,cycle:n=>`내 손패를 덱에 섞고 그만큼 다시 뽑은 뒤 ${n}장 더 뽑기`,bounce:()=>`상대 유니트 하나를 주인의 덱에 섞어 넣기`,summon:n=>`분신(1/1) ${n}장 소환`,silence:()=>`상대 유니트 하나 침묵`,token:n=>`분신(1/1) ${n}장 소환`};   /* v0.4 */
+ ramp:n=>`내 최대 코스트 +${n}`,tax:n=>`상대의 다음 턴 코스트 -${n}`,cycle:n=>`내 손패를 덱에 섞고 그만큼 다시 뽑은 뒤 ${n}장 더 뽑기`,bounce:()=>`상대 유니트 하나를 주인의 덱에 섞어 넣기`,summon:n=>`분신(1/1) ${n}장 소환`,silence:()=>`상대 유니트 하나 침묵`,token:n=>`분신(1/1) ${n}장 소환`,
+ discard:n=>`상대 손패 ${n}장 무작위로 버리기`,toss:n=>`내 손패 ${n}장 무작위로 버리기`,raise:n=>`내 버린 더미의 코스트 ${n} 이하 유니트 1장을 필드로 소환`,gravedmg:n=>`상대 유니트 하나에 내 버린 더미의 유니트 수만큼 피해 (최대 ${n})`,gravepow:n=>`내 버린 더미의 유니트 3장마다 AP +1 (최대 +${n})`};   /* v0.9 버리기·묘지 */   /* v0.4 */
 /* 함정: 뒤집어 깔아 두면 상대가 카드를 쓸 때 발동. trap U = 상대가 유니트를 낼 때, S = 상대가 유니트가 아닌 카드를 쓸 때 */
 const TRAPTXT={dmg:n=>`그 유니트에 피해 ${n}`,freeze:()=>`그 유니트 빙결`,weaken:n=>`그 유니트 AP -${n}`,destroy:()=>`그 유니트 파괴`,counter:()=>`그 카드를 무효로 함`,bounce:()=>`그 유니트를 주인의 덱에 섞어 넣음`,silence:()=>`그 유니트 침묵`,buffAll:n=>`내 유니트 전부 AP +${n}`},MAXTRAP=2;
-const TRG={S:'소환할 때',D:'죽을 때',A:'공격할 때',T:'내 턴 시작마다',M:'내가 마법을 쓸 때'};
+const TRG={S:'소환할 때',D:'죽을 때',A:'공격할 때',T:'내 턴 시작마다',M:'내가 마법을 쓸 때',G:'버려질 때'};   /* G: 손패나 덱에서 버린 더미로 갈 때 */
 function text(c){
   if(c.kind==='함정')return(c.trap==='U'?'상대가 유니트를 낼 때: ':'상대가 유니트가 아닌 카드를 쓸 때: ')+c.fx.map(e=>((c.trap==='U'&&TRAPTXT[e.a])||(e.a==='counter'&&TRAPTXT.counter)||TXT[e.a])(e.n)).join(', ')+'.';
   const o=[]; if(c.k&&c.k.length)o.push(c.k.join(', '));
@@ -31,7 +32,7 @@ function text(c){
   if(c.up){const p=[];for(const s of['ap','dp','hp'])if(c.up[s])p.push(`${s.toUpperCase()} +${c.up[s]}`);if(c.up.k)p.push(...c.up.k);o.push(`장착한 유니트: ${p.join(', ')}`);}
   if(c.aura){const p=[];for(const s of['ap','dp'])if(c.aura[s])p.push(`${s.toUpperCase()} ${c.aura[s]>0?'+':''}${c.aura[s]}`);
     o.push(`${c.kind==='지형'?`양쪽의 ${c.el} 유니트`:c.aura.foe?'상대 유니트 전부':c.aura.el?`내 ${c.el} 유니트`:'내 유니트 전부'}: ${p.join(', ')}`);}
-  for(const e of c.fx||[])o.push((c.kind==='유니트'||e.t==='T'?TRG[e.t]+' ':'')+TXT[e.a](e.n));
+  for(const e of c.fx||[])o.push((c.kind==='유니트'||e.t==='T'||e.t==='G'?TRG[e.t]+' ':'')+TXT[e.a](e.n));
   return o.join('. ')+(o.length?'.':'');
 }
 function rng(seed){let s=seed>>>0;return()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -44,6 +45,8 @@ class Game{
     this.terrain=null;this.turn=0;this.cur=0;this.win=null;this.uid=0;for(let i=0;i<2;i++)for(let k=0;k<(i?SC:5);k++)this.draw(i);if(SL){this.p[1].life+=SL;this.p[1].maxLife=LIFE+SL}}
   shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(this.r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
   draw(i){const p=this.p[i];if(!p.deck.length){this.end(1-i,'덱');return}const c=p.deck.pop();if(p.hand.length<MAXHAND)p.hand.push(c);else p.grave.push(c)}
+  dump(i,c){this.p[i].grave.push(c);this.log(i,'dump',c);for(const f of c.fx||[])if(f.t==='G'&&this.win===null)this.fx(f,i)}   /* 손패·덱에서 버려짐 → '버려질 때' 효과 */
+  gu(i){return this.p[i].grave.filter(c=>c.kind==='유니트').length}
   end(w,why){if(this.win===null){this.win=w;this.why=why}}
   life(i,n){const p=this.p[i];p.life=Math.min(p.maxLife||LIFE,p.life+n);if(p.life<=0)this.end(1-i,'라이프')}
   aura(u,i,s){let v=0;if(u.c.th&&THEMES[u.c.th]&&THEMES[u.c.th].reso===s){let n=0;for(const x of this.p[i].field)if(x.c.th===u.c.th)n++;if(n>=RESO)v++}   /* 공명: 같은 속성 유니트 RESO장 이상이면 그 유니트들 AP +1 */
@@ -62,6 +65,7 @@ class Game{
   mute(u){const c=u.c;return(c.k||[]).length*2+(c.fx||[]).length*2.5+(c.coin?1.5:0)+Math.max(0,u.ap)+u.dp+(u.shield?1:0)}   /* 침묵으로 없어지는 값 */
   worth(u,i){return this.ap(u,i)*1.2+this.dp(u,i)*1.5+u.hp+(u.c.fx||[]).length}
   auto(a,n,i){const o=1-i;                                      /* 대상을 안 고르면 가장 좋은 대상 */
+    if(a==='gravedmg'){a='dmg';n=Math.min(n,this.gu(i))}
     if(a==='dmg')return this.best(o,u=>u.hp<=n&&!u.shield?100+this.worth(u,o):this.worth(u,o)*.3-u.hp-(u.shield?5:0));
     if(a==='weaken'||a==='freeze')return this.best(o,u=>this.ap(u,o)-(a==='freeze'?u.frozen*9:0));
     if(a==='destroy')return this.best(o,u=>this.worth(u,o));if(a==='bounce')return this.best(o,u=>this.worth(u,o)+u.c.cost+u.items.length*3);if(a==='silence')return this.best(o,u=>this.mute(u));if(a==='buff')return this.best(i,u=>this.worth(u,i)+(u.ready?3:0));return null}
@@ -73,7 +77,10 @@ class Game{
       case'draw':for(let k=0;k<n&&this.win===null;k++)this.draw(i);break;
       case'buffAll':for(const u of p.field)if(u!==self)u.ap+=n;break;case'guardAll':for(const u of p.field)if(u!==self)u.dp+=n;break;
       case'healAll':for(const u of p.field)u.hp=Math.min(u.max,u.hp+n);break;case'weaken':t.ap-=n;break;
-      case'freeze':t.frozen=Math.max(t.frozen,1);t.ready=false;break;case'mill':this.p[o].grave.push(...this.p[o].deck.splice(-n));break;
+      case'freeze':t.frozen=Math.max(t.frozen,1);t.ready=false;break;case'mill':for(const c of this.p[o].deck.splice(-n))this.dump(o,c);break;
+      case'discard':case'toss':{const j=f.a==='toss'?i:o,q=this.p[j];for(let x=0;x<n&&q.hand.length&&this.win===null;x++)this.dump(j,q.hand.splice(Math.floor(this.r()*q.hand.length),1)[0]);break}
+      case'raise':{let b=-1;p.grave.forEach((c,k)=>{if(c.kind==='유니트'&&c.cost<=n&&(b<0||c.cost>p.grave[b].cost))b=k});if(b>=0&&p.field.length<MAXF){const c=p.grave.splice(b,1)[0];p.field.push({c,uid:++this.uid,hp:c.hp,max:c.hp,ap:0,dp:0,items:[],frozen:0,hits:0,ready:false,shield:!!(c.k&&c.k.includes('보호막'))})}break}
+      case'gravedmg':this.hurt(t,o,Math.min(n,this.gu(i)));break;case'gravepow':if(self)self.ap+=Math.min(n,Math.floor(this.gu(i)/3));break;
       case'revive':{let b=-1;p.grave.forEach((c,k)=>{if(c.kind==='유니트'&&(b<0||c.cost>p.grave[b].cost))b=k});if(b>=0&&p.hand.length<MAXHAND)p.hand.push(p.grave.splice(b,1)[0]);break}
       case'destroy':this.kill(t,o);break;
       case'ramp':p.max=Math.min(MAXCOST,p.max+n);break;case'tax':this.p[o].tax=(this.p[o].tax||0)+n;break;
@@ -108,7 +115,7 @@ class Game{
     if(c.kind==='유니트'){const u={c,uid:++this.uid,hp:c.hp,max:c.hp,ap:0,dp:0,items:[],frozen:0,hits:0,ready:!!(c.k&&c.k.includes('속공')),shield:!!(c.k&&c.k.includes('보호막'))};p.field.push(u);
       for(const f of c.fx||[])if(f.t==='S'&&this.win===null)this.fx(f,i,u,tg);if(!u.dead)this.spring(i,'U',u)}
     else if(c.kind==='아이템'){tg.items.push(c);if(c.up.hp){tg.hp+=c.up.hp;tg.max+=c.up.hp}if(c.up.k){if(c.up.k.includes('보호막'))tg.shield=true;if(c.up.k.includes('속공')&&!tg.frozen&&!tg.hits)tg.ready=true}}
-    else if(c.kind==='마법'){for(const f of c.fx)if(this.win===null)this.fx(f,i,null,tg);p.grave.push(c);for(const u of p.field.slice())for(const f of u.c.fx||[])if(f.t==='M'&&this.win===null&&!u.dead)this.fx(f,i,u)}
+    else if(c.kind==='마법'){for(const f of c.fx)if(f.t!=='G'&&this.win===null)this.fx(f,i,null,tg);p.grave.push(c);for(const u of p.field.slice())for(const f of u.c.fx||[])if(f.t==='M'&&this.win===null&&!u.dead)this.fx(f,i,u)}
     else if(c.kind==='인첸트')p.ench.push(c);else{if(this.terrain)this.p[this.terrainBy].grave.push(this.terrain);this.terrain=c;this.terrainBy=i}
     return true}
   targets(i){const f=this.p[1-i].field,g=f.filter(u=>has(u,'수호'));return g.length?g:f}
@@ -126,7 +133,7 @@ class Game{
   sides(t,o){const f=this.p[o].field,k=f.indexOf(t);return k<0?[]:[f[k-1],f[k+1]].filter(Boolean)}   /* 휩쓸기: 대상의 양옆 */
   next(){this.cur=1-this.cur;this.start()}
 }
-const TARGET=['dmg','weaken','freeze','destroy','buff','bounce','silence'];
+const TARGET=['dmg','weaken','freeze','destroy','buff','bounce','silence','gravedmg'];
 /* ---------- 컴퓨터 ---------- 0 쉬움 · 1 보통 · 2 어려움 */
 function evalState(g,i){if(g.win!==null)return g.win===i?1e4:-1e4;const s=j=>{const p=g.p[j];let v=p.life*.55+p.max*.8-(p.tax||0)+p.hand.length*1.6+Math.min(p.deck.length,10)*.4+p.ench.length*2+p.traps.length*2.5;for(const u of p.field)v+=g.worth(u,j)+(u.shield?2:0)+(u.frozen?-2:0);return v};return s(i)-s(1-i)}
 function clone(g,seed){const n=Object.create(Game.prototype);n.r=rng(seed);n.log=()=>{};n.p=g.p.map(p=>({...p,deck:p.deck.slice(),hand:p.hand.slice(),ench:p.ench.slice(),traps:p.traps.slice(),grave:p.grave.slice(),field:p.field.map(u=>({...u,items:u.items.slice()}))}));
@@ -137,7 +144,8 @@ function expect(g,i,u,t){const o=1-i,A=(x,j)=>g.ap(x,j)+(x.c.coin?x.c.coin.n*.5*
 function cardScore(g,i,c){const o=1-i,f=g.p[o].field,m=g.p[i].field;
   if(c.kind==='유니트')return 3+c.cost*2;if(c.kind==='함정')return 2.5+c.cost*1.5;if(c.kind==='아이템')return 2+c.cost*1.6;if(c.kind==='인첸트')return m.length>1||c.fx?3+c.cost*1.5:1;
   if(c.kind==='지형'){const n=m.filter(u=>u.c.el===c.el).length-f.filter(u=>u.c.el===c.el).length;return n>0?3+n*2:-1}
-  let s=0;for(const e of c.fx){const n=e.n||1,t=TARGET.includes(e.a)?g.auto(e.a,n,i):null;
+  let s=0;for(const e of c.fx){if(e.t==='G')continue;let n=e.n||1;const t=TARGET.includes(e.a)?g.auto(e.a,n,i):null;if(e.a==='gravedmg'){n=Math.min(n,g.gu(i));s+=t&&n?(t.hp<=n&&!t.shield?g.worth(t,o)+2:Math.min(n,t.hp)*.8-1):-4;continue}
+    if(e.a==='discard'){s+=g.p[o].hand.length?n*2.2:-3;continue}if(e.a==='toss'){s-=g.p[i].hand.length>n?n*1.6:6;continue}if(e.a==='raise'){s+=m.length<MAXF&&g.p[i].grave.some(x=>x.kind==='유니트'&&x.cost<=n)?5+n*.8:-6;continue}
     if(e.a==='dmg')s+=t?(t.hp<=n&&!t.shield?g.worth(t,o)+2:Math.min(n,t.hp)*.8-1):-3;else if(e.a==='dmgAll')s+=f.reduce((x,u)=>x+(u.hp<=n?g.worth(u,o):n*.8),0)-3;
     else if(e.a==='destroy')s+=t?g.worth(t,o)-3:-9;else if(e.a==='freeze'||e.a==='weaken')s+=t?g.ap(t,o)*.9:-4;else if(e.a==='buffAll'||e.a==='guardAll')s+=m.length*2.2*n-2;else if(e.a==='buff')s+=t?n*1.5:-4;
     else if(e.a==='heal')s+=Math.min(n,LIFE-g.p[i].life)*.6;else if(e.a==='face')s+=g.p[o].life<=n?999:n*.7;else if(e.a==='healAll')s+=m.reduce((x,u)=>x+Math.min(n,u.max-u.hp),0)-1;

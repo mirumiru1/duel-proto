@@ -15,7 +15,7 @@ const M={
   ticket:{max:10,min:30,gem:30,n:5},                          // 입장권: 최대, 회복(분), 충전 값·장수
   daily:[['gold',100],['gold',150],['gem',30],['gold',200],['coin',5],['gold',300],['gem',100]],
   arena:{life:f=>25+f*2,level:f=>Math.min(2,Math.floor(f/3)),gold:f=>20+f*10},   // f = 0부터 세는 층
-  deckN:30, legend:1, slots:9, page:40};
+  deckN:30, deckMin:24, legend:1, slots:9, page:40};
 const HERO=Engine.HEROES,TH=Engine.THEMES, OPEN=Engine.OPEN, THN=Object.keys(DECKS).filter(t=>OPEN.includes(t)), LOCKED=e=>Object.keys(TH).filter(t=>TH[t].el===e&&!OPEN.includes(t)), OPENC=c=>!c.lock&&(!c.th||OPEN.includes(c.th)),   /* v0.7: 열어 둔 테마만 씀. 잠긴 테마 카드는 뽑기·드롭에 안 나옴 */
   EL=[...new Set(THN.map(t=>TH[t].el))], THOF=e=>THN.filter(t=>TH[t].el===e), BY=Object.fromEntries(CARDS.map(c=>[c.id,c])), GR=['커먼','언커먼','레어','에픽','전설'], KIND=['유니트','아이템','마법','인첸트','지형','함정'];
 const LV=['쉬움','보통','어려움'], NAME={gold:'골드',gem:'보석',coin:'코인'}, KEY='duelSave5';
@@ -54,10 +54,10 @@ const elChip=(e,on,cur)=>h('button',{cls:'chip'+(cur===e?' on':''),css:DUEL.COL[
 /* ===== 덱 ===== */
 function deckEl(ids){const n={};for(const i of ids){const e=BY[i].el;if(e!=='무')n[e]=(n[e]||0)+1}return Object.keys(n).sort((a,b)=>n[b]-n[a])[0]||null}
 function deckCheck(d){const el=deckEl(d.ids),cnt={};for(const i of d.ids)cnt[i]=(cnt[i]||0)+1;
-  if(d.ids.length!==M.deckN)return{el,ok:false,msg:`${d.ids.length}/${M.deckN}장 — ${M.deckN-d.ids.length>0?M.deckN-d.ids.length+'장 모자랍니다':'장수가 넘습니다'}`};
+  if(d.ids.length<M.deckMin||d.ids.length>M.deckN)return{el,ok:false,msg:`${d.ids.length}장 — 덱은 ${M.deckMin}~${M.deckN}장입니다 (${d.ids.length<M.deckMin?M.deckMin-d.ids.length+'장 모자랍니다':'장수가 넘습니다'})`};
   for(const i in cnt){if(cnt[i]>own(i))return{el,ok:false,msg:`${BY[i].name}: 가진 것보다 많이 넣었습니다`}}
   const nl=d.ids.filter(i=>BY[i].grade==='전설').length;if(nl>M.legend)return{el,ok:false,msg:`전설 카드는 덱에 ${M.legend}장만 넣을 수 있습니다 (지금 ${nl}장)`};
-  const tn={};for(const i of d.ids){const c=BY[i];if(c.kind==='유니트'&&c.th)tn[c.th]=(tn[c.th]||0)+1}const th=Object.keys(tn).sort((a,b)=>tn[b]-tn[a])[0],mix=Object.keys(tn).length;return{el,ok:true,msg:`${th||el} 중심${mix>1?' · 테마 '+mix+'개':''} · ${M.deckN}장`}}
+  const tn={};for(const i of d.ids){const c=BY[i];if(c.kind==='유니트'&&c.th)tn[c.th]=(tn[c.th]||0)+1}const th=Object.keys(tn).sort((a,b)=>tn[b]-tn[a])[0],mix=Object.keys(tn).length;return{el,ok:true,msg:`${th||el} 중심${mix>1?' · 테마 '+mix+'개':''} · ${d.ids.length}장`}}
 /* 덱에 한 장 더 넣을 수 있는지. 안 되면 이유 */
 function canAdd(d,c){const n=d.ids.filter(i=>i===c.id).length,el=deckEl(d.ids);
   if(d.ids.length>=M.deckN)return`덱이 ${M.deckN}장으로 찼습니다. 뺄 카드의 − 를 먼저 누르세요`;if(n>=own(c.id))return own(c.id)?'가진 카드를 모두 넣었습니다':'아직 없는 카드입니다';
@@ -73,7 +73,7 @@ function autoFill(d){const el=deckEl(d.ids)||EL.slice().sort((a,b)=>cnt(b)-cnt(a
 function dropCard(th,lv){let gr=['언커먼','레어','에픽'][lv],pool=CARDS.filter(c=>c.th===th&&c.grade===gr&&!c.lock);if(!pool.length){gr='레어';pool=CARDS.filter(c=>c.th===th&&c.grade===gr&&!c.lock)}return pool[hash(today()+th+lv)%pool.length]}
 function rollGrade(min){const r=M.pack.rate,list=GR.slice(min);let t=list.reduce((s,k)=>s+r[k],0)*Math.random();for(const k of list){t-=r[k];if(t<0)return k}return list[list.length-1]}
 /* 테마 팩: 그 테마 카드 + 그 속성의 테마 없는 카드(지형). 전설은 테마가 없어 어느 팩에서나 나옴 */
-function rollCard(grade,th){let pool=CARDS.filter(c=>c.grade===grade&&OPENC(c)&&(!th||c.th===th||(!c.th&&c.el===TH[th].el)));if(!pool.length)pool=CARDS.filter(c=>c.grade===grade&&OPENC(c));return pickOne(pool)}
+function rollCard(grade,th){let pool=CARDS.filter(c=>c.grade===grade&&OPENC(c)&&(!th||c.th===th||(!c.th&&(c.el===TH[th].el||c.el==='무'))));if(!pool.length)pool=CARDS.filter(c=>c.grade===grade&&OPENC(c));return pickOne(pool)}
 /* 뽑기: n장(1 또는 10). 10장 뽑기는 레어 이상 1장 보장. pity장 동안 전설이 없으면 다음 장이 전설 */
 function openPack(th,n=M.pack.n){const out=[];for(let i=0;i<n;i++){S.pity++;let g=S.pity>=M.pack.pity?'전설':rollGrade(0);if(g==='전설')S.pity=0;out.push(g)}
   if(n>=10&&!out.some(g=>GR.indexOf(g)>1))out[n-1]=rollGrade(2);
@@ -101,7 +101,7 @@ function nav(){return h('nav',null,[['home','홈'],['decks','덱'],['gacha','뽑
   return h('button',{cls:TAB[view]===v?'on':'',on:()=>{DUEL.sfx('click');go(v)}},i,t)}))}
 let titled=false;
 function titleView(){const fan=h('div','fan');CARDS.filter(c=>c.grade==='전설'&&c.kind==='유니트').slice(3,8).forEach(c=>fan.append(DUEL.cardCanvas(c,.7)));
-  return h('section',{cls:'titlev',on:()=>{titled=true;DUEL.sfx('turn');render()}},h('p','over','카드 듀얼'),h('h1','title','일곱 번째 밤'),fan,h('p','tap','화면을 눌러 시작'),h('p','ver','시제품 v0.8'))}
+  return h('section',{cls:'titlev',on:()=>{titled=true;DUEL.sfx('turn');render()}},h('p','over','카드 듀얼'),h('h1','title','일곱 번째 밤'),fan,h('p','tap','화면을 눌러 시작'),h('p','ver','시제품 v0.9'))}
 function render(){$.dataset.view=titled?view:'title';if(!titled)return $.replaceChildren(titleView());if(!S.started)return $.replaceChildren(firstView());const f={home:homeView,duel:duelView,arena:arenaView,decks:decksView,deck:deckView,gacha:gachaView,shop:shopView}[view]||homeView;$.replaceChildren(f(),nav());$.scrollTop=0}
 const top=ids=>ids.slice().sort((a,b)=>(BY[b].kind==='유니트')-(BY[a].kind==='유니트')||GR.indexOf(BY[b].grade)-GR.indexOf(BY[a].grade))[0];
 const cover=d=>{const id=top(d.ids);return id?DUEL.cardCanvas(BY[id],.62):h('div','empty','빈 덱')};
@@ -118,7 +118,7 @@ function homeView(){const d=S.decks[S.cur],ck=deckCheck(d),box=h('section','home
     h('button',{cls:'mode',off:true},h('b',null,'스토리'),h('small',null,'준비 중'))),
   h('div','foot',btn(DUEL.mute?'소리 켜기':'소리 끄기',()=>{DUEL.toggleMute();render()},'ghost')));
   if(S.day!==today())setTimeout(dailyPop,50);return box}
-function decksView(){return h('section',null,head('덱'),h('p','hint',`덱은 ${M.slots}개까지 만들 수 있습니다. 출전 덱 하나로 대결합니다. 전설 카드는 덱마다 ${M.legend}장만 넣을 수 있습니다.`),
+function decksView(){return h('section',null,head('덱'),h('p','hint',`덱은 ${M.slots}개까지 만들 수 있습니다. 출전 덱 하나로 대결합니다. 덱은 ${M.deckMin}~${M.deckN}장. 전설 카드는 덱마다 ${M.legend}장만 넣을 수 있습니다.`),
   h('div','decks',S.decks.map((d,i)=>{const ck=deckCheck(d),on=S.cur===i;return h('div','deckcard'+(on?' on':''),cover(d),h('b',null,d.name),h('span',{cls:ck.ok?'':'bad'},d.ids.length?ck.msg:'비어 있음'),on&&h('em',null,'출전 중'),
     h('div','two',btn('꾸미기',()=>{ui.slot=i;go('deck')},'gold'),btn('출전',()=>{S.cur=i;save();render()},'',on||!ck.ok)))})))}
 function dailyPop(){if(S.day===today()||!pop.hidden)return;const n=S.dayN%7,[k,v]=M.daily[n];
