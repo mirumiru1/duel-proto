@@ -10,7 +10,8 @@ const M={
   drop:{언커먼:[.10,10],레어:[.05,20],에픽:[.02,40],전설:[.01,60]},          // [통째로 나올 확률, 확정까지 조각 수]
   shardGem:{언커먼:5,레어:10,에픽:20,전설:30},                         // 조각 1개 값(보석)
   pack:{gold:60,gem:20,n:1,ten:10,pity:150,rate:{커먼:.60,언커먼:.25,레어:.10,에픽:.04,전설:.01}},
-  cap:{커먼:3,언커먼:3,레어:2,에픽:2,전설:1},                          // 같은 카드 보유·덱 한도
+  cap:{커먼:3,언커먼:3,레어:3,에픽:2,전설:1},                          // 같은 카드를 덱에 넣는 한도 (보유는 제한 없음). 전설은 종류와 상관없이 덱에 1장
+  fuse:{커먼:3,언커먼:3,레어:4,에픽:5},                                 // 합성: 같은 등급 카드 몇 장 → 한 등급 위 1장
   dup:{커먼:5,언커먼:15,레어:40,에픽:100,전설:300},                      // 한도를 넘은 카드가 바뀌는 골드
   ticket:{max:10,min:30,gem:30,n:5},                          // 입장권: 최대, 회복(분), 충전 값·장수
   daily:[['gold',100],['gold',150],['gem',30],['gold',200],['coin',5],['gold',300],['gem',100]],
@@ -32,7 +33,7 @@ const today=()=>new Date().toLocaleDateString('sv');
 function tickets(){const step=M.ticket.min*60000,t=Date.now();if(S.tk>=M.ticket.max){S.tkAt=t;return S.tk}while(S.tk<M.ticket.max&&t-S.tkAt>=step){S.tk++;S.tkAt+=step}return S.tk}
 const own=id=>S.cards[id]||0;
 /* 카드 1장 얻기. 한도를 넘으면 골드로 바뀜 → 바뀐 골드를 돌려줌 (0이면 새로 얻음) */
-function gain(id){const c=BY[id];if(own(id)<M.cap[c.grade]){S.cards[id]=own(id)+1;return 0}S.gold+=M.dup[c.grade];return M.dup[c.grade]}
+function gain(id){S.cards[id]=own(id)+1;return 0}   /* v1.0: 보유 한도 없음. 남는 카드는 합성 재료 */
 
 /* ===== 작은 도구 ===== */
 function h(tag,a,...kids){const e=document.createElement(tag);if(typeof a==='string')e.className=a;else if(a)for(const k in a){const v=a[k];if(k==='on')e.onclick=v;else if(k==='cls')e.className=v;else if(k==='css')e.style.cssText=v;else if(k==='off'){if(v)e.disabled=true}else e.setAttribute(k,v)}
@@ -77,13 +78,13 @@ function rollCard(grade,th){let pool=CARDS.filter(c=>c.grade===grade&&OPENC(c)&&
 /* 뽑기: n장(1 또는 10). 10장 뽑기는 레어 이상 1장 보장. pity장 동안 전설이 없으면 다음 장이 전설 */
 function openPack(th,n=M.pack.n){const out=[];for(let i=0;i<n;i++){S.pity++;let g=S.pity>=M.pack.pity?'전설':rollGrade(0);if(g==='전설')S.pity=0;out.push(g)}
   if(n>=10&&!out.some(g=>GR.indexOf(g)>1))out[n-1]=rollGrade(2);
-  return out.map(gr=>{const c=rollCard(gr,th);return{c,dup:gain(c.id)}})}
+  return out.map(gr=>{const c=rollCard(gr,th);gain(c.id);return{c,n:own(c.id)}})}
 /* 뽑기 연출: 팩이 떨리다 터짐(빛 색 = 가장 높은 등급) → 뒷면으로 깔림(레어 이상은 뒷면이 그 등급 색으로 빛남) → 눌러서 뒤집기. 에픽·전설은 화면이 번쩍이고 흔들림 */
 function showPulls(list,title,color){let left=list.length;const best=Math.max(...list.map(p=>GR.indexOf(p.c.grade))),GC=g=>DUEL.GRADE[GR[g]];
   const ok=btn('확인',()=>{closePop();render()},'gold wide',true),all=btn('모두 열기',()=>{all.disabled=true;let t=0;slots.forEach((s,i)=>{if(s.classList.contains('open'))return;setTimeout(()=>s.onclick(),t);t+=GR.indexOf(list[i].c.grade)>2?650:130})},'wide');
   const fx=h('div','flash');
   const slots=list.map((p,i)=>{const gi=GR.indexOf(p.c.grade),e=h('button',{cls:'slot'+(gi>1?' hint':''),css:`--g:${GC(gi)}`,'aria-label':'카드 열기'},DUEL.backCanvas(.8));e.style.animationDelay=i*.07+'s';
-    e.onclick=ev=>{if(e.classList.contains('open')){if(ev)zoom(p.c);return}e.classList.remove('hint');e.classList.add('open','g'+gi);e.replaceChildren(...(gi>2?[h('i','rays')]:[]),DUEL.cardCanvas(p.c,.8),h('span','badge',p.dup?`중복 → 골드 +${p.dup}`:'새 카드'));
+    e.onclick=ev=>{if(e.classList.contains('open')){if(ev)zoom(p.c);return}e.classList.remove('hint');e.classList.add('open','g'+gi);e.replaceChildren(...(gi>2?[h('i','rays')]:[]),DUEL.cardCanvas(p.c,.8),h('span','badge',p.n>1?`보유 ${p.n}장`:'새 카드'));
       DUEL.sfx(gi>3?'win':gi>1?'spell':'draw');if(gi>2){fx.style.setProperty('--g',GC(gi));fx.className='flash';void fx.offsetWidth;fx.className='flash on'+(gi>3?' leg':'');box.classList.remove('shake');void box.offsetWidth;box.classList.add('shake');if(navigator.vibrate)try{navigator.vibrate(gi>3?[60,40,120]:50)}catch{}}
       if(--left<1){ok.disabled=false;all.hidden=true}};return e});
   const box=h('div','pullbox',h('h2',null,title),h('p','hint',list.length>1?'카드를 눌러 한 장씩 여세요. 빛나는 뒷면은 레어 이상 · 연 카드를 다시 누르면 크게 봅니다':'카드를 눌러 여세요 · 연 카드를 다시 누르면 크게 봅니다'),h('div','pulls'+(list.length>5?' ten':list.length<2?' one':''),slots),all,ok);if(list.length<2)all.hidden=true;
@@ -95,14 +96,14 @@ function showPulls(list,title,color){let left=list.length;const best=Math.max(..
 function wallet(){tickets();return h('div','wallet',h('span','g',`골드 ${S.gold}`),h('span','m',`보석 ${S.gem}`),h('span','c',`코인 ${S.coin}`),h('span','t',`입장권 ${S.tk}/${M.ticket.max}`))}
 function head(title,back){return h('header',null,back?btn('‹ 뒤로',()=>go(back),'ghost'):h('span'),h('h1',null,title),wallet())}
 function go(v){view=v;ui.page=0;ui.wipe=false;render()}
-const TAB={home:'home',duel:'home',arena:'home',decks:'decks',deck:'decks',gacha:'gacha',shop:'shop'};
+const TAB={home:'home',duel:'home',arena:'home',decks:'decks',deck:'decks',gacha:'gacha',fuse:'gacha',shop:'shop'};
 const ICON={home:'M4 11 12 4l8 7v9h-5v-6H9v6H4z',decks:'M7 3h11v15H7zM4 7v14h11',gacha:'M12 2l2.9 6.6 7.1.7-5.4 4.8 1.6 7L12 17.4 5.8 21.1l1.6-7L2 9.3l7.1-.7z',shop:'M5 8h14l-1 13H6zM9 8V6a3 3 0 0 1 6 0v2'};
 function nav(){return h('nav',null,[['home','홈'],['decks','덱'],['gacha','뽑기'],['shop','상점']].map(([v,t])=>{const i=h('i');i.innerHTML=`<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="${ICON[v]}"/></svg>`;
   return h('button',{cls:TAB[view]===v?'on':'',on:()=>{DUEL.sfx('click');go(v)}},i,t)}))}
 let titled=false;
 function titleView(){const fan=h('div','fan');CARDS.filter(c=>c.grade==='전설'&&c.kind==='유니트').slice(3,8).forEach(c=>fan.append(DUEL.cardCanvas(c,.7)));
-  return h('section',{cls:'titlev',on:()=>{titled=true;DUEL.sfx('turn');render()}},h('p','over','카드 듀얼'),h('h1','title','일곱 번째 밤'),fan,h('p','tap','화면을 눌러 시작'),h('p','ver','시제품 v0.9'))}
-function render(){$.dataset.view=titled?view:'title';if(!titled)return $.replaceChildren(titleView());if(!S.started)return $.replaceChildren(firstView());const f={home:homeView,duel:duelView,arena:arenaView,decks:decksView,deck:deckView,gacha:gachaView,shop:shopView}[view]||homeView;$.replaceChildren(f(),nav());$.scrollTop=0}
+  return h('section',{cls:'titlev',on:()=>{titled=true;DUEL.sfx('turn');render()}},h('p','over','카드 듀얼'),h('h1','title','일곱 번째 밤'),fan,h('p','tap','화면을 눌러 시작'),h('p','ver','시제품 v1.0'))}
+function render(){$.dataset.view=titled?view:'title';if(!titled)return $.replaceChildren(titleView());if(!S.started)return $.replaceChildren(firstView());const f={home:homeView,duel:duelView,arena:arenaView,decks:decksView,deck:deckView,gacha:gachaView,fuse:fuseView,shop:shopView}[view]||homeView;$.replaceChildren(f(),nav());$.scrollTop=0}
 const top=ids=>ids.slice().sort((a,b)=>(BY[b].kind==='유니트')-(BY[a].kind==='유니트')||GR.indexOf(BY[b].grade)-GR.indexOf(BY[a].grade))[0];
 const cover=d=>{const id=top(d.ids);return id?DUEL.cardCanvas(BY[id],.62):h('div','empty','빈 덱')};
 
@@ -125,7 +126,7 @@ function dailyPop(){if(S.day===today()||!pop.hidden)return;const n=S.dayN%7,[k,v
   openPop([h('h2',null,'접속 보상'),h('div','days',M.daily.map(([a,b],i)=>h('div','day'+(i<n?' done':i===n?' now':''),h('small',null,`${i+1}일`),h('b',null,NAME[a]),h('span',null,b)))),
     btn(`${NAME[k]} ${v} 받기`,()=>{S[k]+=v;S.day=today();S.dayN++;save();DUEL.sfx('win');closePop();render()},'gold wide')])}
 
-function dropRow(th,lv){const c=dropCard(th,lv),[p,need]=M.drop[c.grade],have=S.shards[c.id]||0,full=own(c.id)>=M.cap[c.grade],cost=(need-have)*M.shardGem[c.grade];
+function dropRow(th,lv){const c=dropCard(th,lv),[p,need]=M.drop[c.grade],have=S.shards[c.id]||0,full=false,cost=(need-have)*M.shardGem[c.grade];
   return h('div','stage',cardEl(c,{z:.5}),h('div','info2',h('b',null,`${LV[lv]} · 상대 라이프 ${M.foeLife[lv]}`),h('span',null,`승리 골드 ${M.win[lv]} · 코인 1`),
       h('span','drop',`오늘의 카드: ${c.name} (${c.grade})`),h('span',null,full?'이미 한도까지 가졌습니다 (나오면 골드로 바뀜)':`나올 확률 ${Math.round(p*100)}% · 조각 ${have}/${need}`),
       !full&&h('div','bar',h('i',{css:`width:${have/need*100}%`})),
@@ -149,7 +150,7 @@ function result(win,quit){const c=cur,out=[];cur=null;if(!c)return out;
   if(c.mode==='arena'){const a=S.arena;if(win){const gold=M.arena.gold(a.floor);a.floor++;a.best=Math.max(a.best,a.floor);S.gold+=gold;S.coin++;out.push(`${a.floor}층 돌파 · 골드 +${gold} · 코인 +1`)}else{out.push(`${a.floor}층에서 끝났습니다 · 최고 ${a.best}층`);a.floor=0;a.on=false}}
   else if(win){S.gold+=M.win[c.lv];S.coin++;out.push(`골드 +${M.win[c.lv]} · 코인 +1`);const d=dropCard(c.th,c.lv),[p,need]=M.drop[d.grade];
     if(Math.random()<p){const dup=gain(d.id);out.push(dup?`${d.name} 드롭 → 한도 초과, 골드 +${dup}`:`카드 드롭! ${d.name}`)}
-    else if(own(d.id)<M.cap[d.grade]){const n=S.shards[d.id]=(S.shards[d.id]||0)+1;if(n>=need){S.shards[d.id]=0;gain(d.id);out.push(`조각 ${need}개 완성! ${d.name}`)}else out.push(`${d.name} 조각 +1 (${n}/${need})`)}}
+    else{const n=S.shards[d.id]=(S.shards[d.id]||0)+1;if(n>=need){S.shards[d.id]=0;gain(d.id);out.push(`조각 ${need}개 완성! ${d.name}`)}else out.push(`${d.name} 조각 +1 (${n}/${need})`)}}
   else if(!quit){S.gold+=M.lose;out.push(`골드 +${M.lose}`)}
   save();return out}
 
@@ -181,9 +182,23 @@ function gachaView(){if(TH[ui.packTh].el!==ui.packEl)ui.packTh=THOF(ui.packEl)[0
   return h('section','gachav',head('뽑기'),
   ban(DUEL.COL[el][0],`${th} 팩`,`${TH[th].d} · 테마 전용 ${nT}종 + ${el} 공통 ${nC}종에서 나옴`,[h('div','chips',EL.map(e=>elChip(e,v=>{ui.packEl=v;render()},el))),thChips(el,th,t=>{ui.packTh=t;render()})],buy('gem',1,th,th+' 팩',DUEL.COL[el][0]),buy('gem',P.ten,th,th+' 팩',DUEL.COL[el][0])),
   ban('#ffd76a','전체 팩','열려 있는 모든 테마에서 나옴',null,buy('gold',1,null,'전체 팩','#ffd76a'),buy('gold',P.ten,null,'전체 팩','#ffd76a')),
+  ban('#b58cff','카드 합성',`같은 등급 카드 ${M.fuse.커먼}~${M.fuse.에픽}장을 모아 한 등급 위 카드 1장으로`,null,btn('합성하러 가기',()=>go('fuse'),'gold')),
   ban('#ffb27a','코인 교환',`대결에서 이겨 모은 코인 ${M.coinCard}개에 카드 1장 · 지금 ${S.coin}개`,null,btn(`1장 · 코인 ${M.coinCard}`,()=>{if(S.coin<M.coinCard)return toast(`코인이 ${M.coinCard-S.coin}개 모자랍니다`);S.coin-=M.coinCard;showPulls(openPack(null,1),'코인 교환','#ffb27a')},'gold')),
   h('h3',null,'확률'),h('p','hint',`${GR.map(k=>k+" "+Math.round(r[k]*100)+"%").join(" · ")} · 10장 뽑기는 레어 이상 1장 보장`),
-  h('p','hint','전설 카드는 테마가 없어 어느 팩에서나 나옵니다. 지금 열린 전설은 14장입니다.'),h('p','hint',`전설 확정까지 ${P.pity-S.pity}장 · 한도(${GR.map(k=>k+' '+M.cap[k]).join(' · ')}장)를 넘은 카드는 골드로 바뀝니다`))}
+  h('p','hint','전설은 속성마다 2장(유니트 1 · 그 밖 1)입니다. 테마 팩에서는 그 속성의 전설이, 전체 팩에서는 모든 전설이 나옵니다.'),h('p','hint',`전설 확정까지 ${P.pity-S.pity}장 · 같은 카드를 몇 장이든 모을 수 있고, 남는 카드는 합성 재료로 씁니다`),h('p','hint',`덱에는 같은 카드를 커먼·언커먼·레어 3장, 에픽 2장까지. 전설은 종류와 상관없이 1장`))}
+
+/* 합성: 같은 등급 카드 M.fuse장 → 한 등급 위(열린 카드 중 무작위) 1장. 전설은 재료로 못 씀 */
+function fuseView(){const g=ui.fuGr||(ui.fuGr='커먼'),need=M.fuse[g],up=GR[GR.indexOf(g)+1],mat=ui.mat||(ui.mat={}),tot=Object.values(mat).reduce((s,n)=>s+n,0);
+  const used={};for(const d of S.decks){const n={};for(const i of d.ids)n[i]=(n[i]||0)+1;for(const i in n)used[i]=Math.max(used[i]||0,n[i])}
+  const spare=c=>own(c.id)-(mat[c.id]||0)-Math.max(used[c.id]||0,0),list=CARDS.filter(c=>c.grade===g&&own(c.id)).sort((a,b)=>(own(b.id)-(used[b.id]||0))-(own(a.id)-(used[a.id]||0))||a.cost-b.cost);
+  const re=()=>{const y=$.scrollTop;render();$.scrollTop=y},pickG=v=>{ui.fuGr=v;ui.mat={};re()};
+  const auto=()=>{let k=tot;for(const c of list)while(k<need&&spare(c)>0){mat[c.id]=(mat[c.id]||0)+1;k++}if(k<need)toast('덱에 안 쓰는 '+g+' 카드가 '+(need-k)+'장 모자랍니다');re()};
+  const go2=()=>{for(const i in mat){S.cards[i]=own(i)-mat[i];if(S.cards[i]<1)delete S.cards[i]}for(const d of S.decks){const n={};d.ids=d.ids.filter(i=>(n[i]=(n[i]||0)+1)<=own(i))}ui.mat={};const c=rollCard(up,null);gain(c.id);showPulls([{c,n:own(c.id)}],'합성 결과 — '+up,DUEL.GRADE[up])};
+  return h('section','fusev',head('카드 합성','gacha'),h('p','hint',`같은 등급 카드 ${need}장을 재료로 넣으면 ${up} 카드 1장이 나옵니다 (열린 카드 중 무작위). 재료는 사라집니다.`),
+    h('div','chips',GR.slice(0,4).map(e=>h('button',{cls:'chip'+(g===e?' on':''),css:`--c:${DUEL.GRADE[e]}`,on:()=>{DUEL.sfx('click');pickG(e)}},`${e} ${M.fuse[e]}장 → ${GR[GR.indexOf(e)+1]}`))),
+    h('div','sticky',h('p','deckline'+(tot===need?'':' bad'),`재료 ${tot}/${need}장`),h('div','row3',btn('남는 카드로 채우기',auto,'',tot>=need),btn('재료 비우기',()=>{ui.mat={};re()},'',!tot),btn('합성',go2,'gold',tot!==need))),
+    h('div','grid',list.length?list.map(c=>{const m=mat[c.id]||0,left=own(c.id)-m;return cardEl(c,{dim:left<1||tot>=need,cls:m?'in':'',badge:`보유 ${own(c.id)}${used[c.id]?' · 덱 '+used[c.id]:''}${m?' · 재료 '+m:''}`,minus:m?()=>{if(--mat[c.id]<1)delete mat[c.id];DUEL.sfx('draw');re()}:null,
+      on:()=>{if(tot>=need)return toast('재료가 다 찼습니다. 합성을 누르세요');if(left<1)return toast('가진 카드를 모두 넣었습니다');if(left<=(used[c.id]||0))toast('덱에 넣어 둔 카드입니다. 합성하면 덱에서 빠집니다');mat[c.id]=m+1;DUEL.sfx('draw');re()}})}):h('p','hint',g+' 카드가 없습니다.')))}
 
 function shopView(){const T=M.ticket,soon=()=>toast('실제 결제는 아직 연결하지 않았습니다'),item=(a,b,p)=>h('div','pack',h('b',null,a),h('small',null,b),btn(p,soon));return h('section',null,head('상점'),
   h('h3',null,'보석으로 사는 것'),h('div','packs',h('div','pack',h('b',null,`입장권 ${T.n}장`),h('small',null,`${T.min}분에 1장씩 저절로 회복됩니다`),btn(`보석 ${T.gem}`,()=>{if(S.gem<T.gem)return toast(`보석이 ${T.gem-S.gem}개 모자랍니다`);S.gem-=T.gem;S.tk+=T.n;save();render()},'gold'))),

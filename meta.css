@@ -161,3 +161,4 @@ nav button i{display:block;height:24px}nav button.on{color:#ffd76a!important;box
 /* v0.7 잠긴 테마 */
 .chip.lock{opacity:.45;border-style:dashed;font-weight:500}
 .starter.lock{border:2px dashed #3d4b6d;background:#0e1424;opacity:.55;justify-content:center;min-height:70px}
+.fusev{padding-bottom:40px}
