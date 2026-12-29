@@ -8,7 +8,13 @@ const THEMES={'용암 돌격대':{el:'불',reso:'ap',d:'속공으로 몰아쳐 �
  '제국 포병대':{el:'금속',reso:'ap',d:'관통과 포격으로 직접 피해'},'철벽 기사단':{el:'금속',reso:'dp',d:'수호와 장비로 벽을 세움'},'태엽 공방':{el:'금속',reso:'ap',d:'분신을 찍어내고 싸게 냄'},
  '여명 성가대':{el:'빛',reso:'dp',d:'끊임없이 회복하며 버팀'},'맹세 기사단':{el:'빛',reso:'ap',d:'보호막과 수호로 함께 싸움'},'별빛 심판소':{el:'빛',reso:'ap',d:'상대 유니트의 능력을 지움'},
  '묘지 일족':{el:'암흑',reso:'ap',d:'쓰러져도 되살아나고 남김'},'흡혈 귀족':{el:'암흑',reso:'ap',d:'피를 빨며 라이프를 깎음'},'망각 교단':{el:'암흑',reso:'dp',d:'상대 덱과 코스트를 갉아먹음'}};
-const RESO=3, MAXF=5, MAXCOST=10, MAXHAND=10, LIFE=20, FACE=.8;   /* FACE: 컴퓨터가 유니트 교환 대신 라이프를 치는 정도 */
+/* v0.6 영웅: 덱의 속성이 영웅을 정함. 영웅 능력은 내 턴마다 한 번, 코스트를 내고 씀 */
+const HEROES={불:{name:'잿불의 마녀',pow:'불씨',cost:2,a:'dmg',n:1,d:'상대 유니트 하나에 피해 1 (유니트가 없으면 상대 라이프 -1)'},물:{name:'서리 항해사',pow:'서리 닻',cost:2,a:'freeze',n:1,d:'상대 유니트 하나 빙결'},
+ 숲:{name:'숲지기',pow:'묘목 심기',cost:2,a:'sprout',n:1,d:'수호 묘목(0/2) 1장 소환'},대지:{name:'황야의 길잡이',pow:'단단한 땅',cost:2,a:'fort',n:2,d:'내 유니트 하나 HP +2'},
+ 금속:{name:'제국 포술장',pow:'일제 포격',cost:3,a:'dmgAll',n:1,d:'상대 모든 유니트에 피해 1'},빛:{name:'여명의 사제',pow:'기도',cost:2,a:'heal',n:3,d:'내 라이프 +3'},
+ 암흑:{name:'밤의 계약자',pow:'피의 계약',cost:2,a:'pact',n:1,d:'내 라이프 -2, 카드 1장 뽑기'}};
+const heroOf=d=>{const n={};for(const c of d)if(c.el&&c.el!=='무')n[c.el]=(n[c.el]||0)+1;return Object.keys(n).sort((a,b)=>n[b]-n[a])[0]||null};
+const RESO=3, MAXF=5, MAXCOST=10, MAXHAND=10, LIFE=25, FACE=.8;   /* FACE: 컴퓨터가 유니트 교환 대신 라이프를 치는 정도 */
 const TXT={dmg:n=>`상대 유니트 하나에 피해 ${n}`,dmgAll:n=>`상대 모든 유니트에 피해 ${n}`,face:n=>`상대 라이프 -${n}`,heal:n=>`내 라이프 +${n}`,
  draw:n=>`카드 ${n}장 뽑기`,buffAll:n=>`다른 내 유니트 전부 AP +${n}`,guardAll:n=>`다른 내 유니트 전부 DP +${n}`,healAll:n=>`내 유니트 전부 HP ${n} 회복`,
  weaken:n=>`상대 유니트 하나 AP -${n}`,freeze:()=>`상대 유니트 하나 빙결`,mill:n=>`상대 덱 위 ${n}장 버리기`,revive:()=>`버린 더미의 유니트 1장을 손으로`,
@@ -31,7 +37,7 @@ function text(c){
 function rng(seed){let s=seed>>>0;return()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const has=(u,k)=>u.c.k&&u.c.k.includes(k)||u.items.some(i=>i.up.k&&i.up.k.includes(k));
 class Game{
-  constructor(d0,d1,seed,log){this.r=rng(seed);this.log=log||(()=>{});this.p=[d0,d1].map(d=>({life:LIFE,deck:this.shuffle(d.slice()),hand:[],field:[],ench:[],traps:[],grave:[],max:0,cost:0}));this.fired=[];
+  constructor(d0,d1,seed,log,heroes){this.r=rng(seed);this.log=log||(()=>{});this.p=[d0,d1].map(d=>({life:LIFE,deck:this.shuffle(d.slice()),hand:[],field:[],ench:[],traps:[],grave:[],max:0,cost:0}));this.fired=[];this.p.forEach((p,i)=>{const e=heroes?heroes[i]:heroOf(i?d1:d0);p.hero=e&&HEROES[e]?{el:e,...HEROES[e]}:null;p.used=false});
     this.terrain=null;this.turn=0;this.cur=0;this.win=null;this.uid=0;for(let i=0;i<2;i++)for(let k=0;k<5+i;k++)this.draw(i);}
   shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(this.r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
   draw(i){const p=this.p[i];if(!p.deck.length){this.end(1-i,'덱');return}const c=p.deck.pop();if(p.hand.length<MAXHAND)p.hand.push(c);else p.grave.push(c)}
@@ -44,7 +50,7 @@ class Game{
   ap(u,i){let v=u.c.ap+u.ap+this.aura(u,i,'ap');for(const t of u.items)v+=t.up.ap||0;if(u.items.length&&has(u,'장비숙련'))v++;
     if(has(u,'무리'))v+=Math.min(3,this.p[i].field.filter(x=>x!==u&&x.c.el===u.c.el).length);return Math.max(0,v)}
   dp(u,i){let v=u.c.dp+u.dp+this.aura(u,i,'dp');for(const t of u.items)v+=t.up.dp||0;if(u.items.length&&has(u,'장비숙련'))v++;return Math.max(0,v)}
-  start(){const i=this.cur,p=this.p[i];this.turn++;p.max=Math.min(MAXCOST,p.max+1);p.cost=Math.max(0,p.max+(this.turn===2||this.turn===4?1:0)-(p.tax||0));p.tax=0;
+  start(){const i=this.cur,p=this.p[i];this.turn++;p.max=Math.min(MAXCOST,p.max+1);p.cost=Math.max(0,p.max+(this.turn===2||this.turn===4?1:0)-(p.tax||0));p.tax=0;p.used=false;
     for(const u of p.field){u.ready=true;u.hits=0;if(u.frozen>0){u.ready=false;u.frozen--}if(has(u,'재생'))u.hp=Math.min(u.max,u.hp+1)}
     this.draw(i);if(this.win!==null)return;
     for(const e of p.ench)for(const f of e.fx||[])if(f.t==='T')this.fx(f,i);
@@ -75,6 +81,15 @@ class Game{
   }
   hurt(u,i,n){if(u.dead||n<=0)return 0;if(u.shield){u.shield=false;return 0}u.hp-=n;if(u.hp<=0)this.kill(u,i);return n}
   kill(u,i){if(u.dead)return;u.dead=true;const p=this.p[i],k=p.field.indexOf(u);if(k>=0)p.field.splice(k,1);if(!u.c.token)p.grave.push(u.c0||u.c);p.grave.push(...u.items);for(const f of u.c.fx||[])if(f.t==='D')this.fx(f,i,u)}
+  /* 영웅 능력 */
+  canHero(i){const p=this.p[i],H=p.hero,o=1-i;if(!H||i!==this.cur||this.win!==null||p.used||p.cost<H.cost)return false;
+    if(H.a==='freeze'||H.a==='dmgAll')return this.p[o].field.length>0;if(H.a==='sprout')return p.field.length<MAXF;if(H.a==='fort')return p.field.length>0;return true}
+  hero(i,tg){if(!this.canHero(i))return false;const p=this.p[i],H=p.hero,o=1-i;p.cost-=H.cost;p.used=true;this.log(i,'hero',H);
+    if(H.a==='dmg'){if(this.p[o].field.length)this.fx({a:'dmg',n:H.n},i,null,tg);else this.life(o,-H.n)}
+    else if(H.a==='sprout')p.field.push({c:{id:'sprout',kind:'유니트',el:'숲',grade:'커먼',name:'수호 묘목',cost:0,ap:0,dp:0,hp:2,k:['수호'],fx:[],pic:0,token:1,text:'수호. 죽으면 사라집니다.'},uid:++this.uid,hp:2,max:2,ap:0,dp:0,items:[],frozen:0,hits:0,ready:false,shield:false});
+    else if(H.a==='fort'){const t=tg&&p.field.includes(tg)?tg:this.best(i,u=>this.worth(u,i)-u.hp*.5);if(t){t.hp+=H.n;t.max+=H.n}}
+    else if(H.a==='pact'){this.life(i,-2);if(this.win===null)this.draw(i)}
+    else this.fx({a:H.a,n:H.n},i,null,tg);return true}
   can(i,c){const p=this.p[i];if(i!==this.cur||this.win!==null||c.cost>p.cost)return false;
     if(c.kind==='유니트')return p.field.length<MAXF;if(c.kind==='아이템')return p.field.some(u=>u.items.length<2);if(c.kind==='인첸트')return p.ench.length<3&&!p.ench.some(e=>e.id===c.id);
     if(c.kind==='지형')return!this.terrain||this.terrain.id!==c.id;if(c.kind==='함정')return p.traps.length<MAXTRAP&&!p.traps.some(t=>t.id===c.id);return true}
@@ -101,9 +116,10 @@ class Game{
     const c=u.c.coin||{},h=this.flip(u);let a=Math.max(0,this.ap(u,i)+h*(c.ap||0));const d=Math.max(0,this.dp(u,i)+h*(c.dp||0));let deal=0;u.heads=h;
     if(!t){deal=a;this.life(o,-a);this.log(i,'face',u,a)}
     else if(!t.dead){const c2=t.c.coin||{},h2=this.flip(t),a2=Math.max(0,this.ap(t,o)+h2*(c2.ap||0)),d2=has(u,'관통')?0:Math.max(0,this.dp(t,o)+h2*(c2.dp||0));t.heads=h2;
-      deal=a?Math.max(1,a-d2):0;const back=a2?Math.max(1,a2-(has(t,'관통')?0:d)):0,was=t.dead;this.log(i,'fight',u,t,deal,back);
-      deal=this.hurt(t,o,deal);const got=this.hurt(u,i,back);if(deal>0&&has(u,'맹독')&&!t.dead)this.kill(t,o);if(got>0&&has(t,'맹독')&&!u.dead)this.kill(u,i);if(has(t,'흡혈'))this.life(o,got);if(c2.self&&h2)this.hurt(t,o,h2*c2.self)}
+      deal=a?Math.max(1,a-d2):0;const side=has(u,'휩쓸기')&&a?this.sides(t,o):[];const back=a2?Math.max(1,a2-(has(t,'관통')?0:d)):0,was=t.dead;this.log(i,'fight',u,t,deal,back);
+      deal=this.hurt(t,o,deal);const got=this.hurt(u,i,back);if(deal>0&&has(u,'맹독')&&!t.dead)this.kill(t,o);if(got>0&&has(t,'맹독')&&!u.dead)this.kill(u,i);if(has(t,'흡혈'))this.life(o,got);if(c2.self&&h2)this.hurt(t,o,h2*c2.self);for(const x of side)if(!x.dead&&this.win===null){const n=this.hurt(x,o,Math.max(1,Math.ceil(a/2)-(has(u,'관통')?0:this.dp(x,o))));this.log(i,'side',u,x,n)}}
     if(has(u,'흡혈'))this.life(i,deal);if(c.self&&h)this.hurt(u,i,h*c.self);return true}
+  sides(t,o){const f=this.p[o].field,k=f.indexOf(t);return k<0?[]:[f[k-1],f[k+1]].filter(Boolean)}   /* 휩쓸기: 대상의 양옆 */
   next(){this.cur=1-this.cur;this.start()}
 }
 const TARGET=['dmg','weaken','freeze','destroy','buff','bounce','silence'];
@@ -113,7 +129,7 @@ function clone(g,seed){const n=Object.create(Game.prototype);n.r=rng(seed);n.log
   for(const k of['terrain','terrainBy','turn','cur','win','uid'])n[k]=g[k];n.fired=[];return n}
 function expect(g,i,u,t){const o=1-i,A=(x,j)=>g.ap(x,j)+(x.c.coin?x.c.coin.n*.5*(x.c.coin.ap||0):0),D=(x,j)=>g.dp(x,j)+(x.c.coin?x.c.coin.n*.5*(x.c.coin.dp||0):0);
   const a=t.shield?0:has(u,'맹독')&&A(u,i)?t.hp:Math.max(1,A(u,i)-(has(u,'관통')?0:D(t,o))),b=u.shield||!A(t,o)?0:has(t,'맹독')?u.hp:Math.max(1,A(t,o)-(has(t,'관통')?0:D(u,i)));
-  const wt=g.worth(t,o),wu=g.worth(u,i);return(a>=t.hp?wt+2:wt*.5*a/t.hp)-(b>=u.hp?wu:wu*.4*b/u.hp)+(t.shield?1:0)}
+  const wt=g.worth(t,o),wu=g.worth(u,i);let sw=0;if(has(u,'휩쓸기')&&A(u,i))for(const x of g.sides(t,o)){if(x.shield){sw+=1;continue}const n=Math.max(1,Math.ceil(A(u,i)/2)-D(x,o));sw+=n>=x.hp?g.worth(x,o)+2:g.worth(x,o)*.5*n/x.hp}return sw+(a>=t.hp?wt+2:wt*.5*a/t.hp)-(b>=u.hp?wu:wu*.4*b/u.hp)+(t.shield?1:0)}
 function cardScore(g,i,c){const o=1-i,f=g.p[o].field,m=g.p[i].field;
   if(c.kind==='유니트')return 3+c.cost*2;if(c.kind==='함정')return 2.5+c.cost*1.5;if(c.kind==='아이템')return 2+c.cost*1.6;if(c.kind==='인첸트')return m.length>1||c.fx?3+c.cost*1.5:1;
   if(c.kind==='지형'){const n=m.filter(u=>u.c.el===c.el).length-f.filter(u=>u.c.el===c.el).length;return n>0?3+n*2:-1}
@@ -128,14 +144,21 @@ function cardScore(g,i,c){const o=1-i,f=g.p[o].field,m=g.p[i].field;
 function think(g,i,level){level=level??1;const p=g.p[i],acts=[];
   p.hand.forEach((c,h)=>{if(g.can(i,c)){const s=cardScore(g,i,c);if(s>0)acts.push({play:h,s})}});
   const tl=g.targets(i);for(const u of p.field)if(u.ready){const a=g.ap(u,i);if(g.canFace(i)&&a>0)acts.push({atk:u,to:null,s:!tl.length?8+a:g.p[1-i].life<=a?999:a*FACE});for(const t of tl){const s=expect(g,i,u,t);if(s>.3)acts.push({atk:u,to:t,s})}}
+  if(g.canHero(i)){const H=p.hero,o=1-i,f=g.p[o].field;let s=0;
+    if(H.a==='dmg'){const t=g.auto('dmg',H.n,i);s=t?(t.hp<=H.n&&!t.shield?g.worth(t,o)+2:t.shield?1.5:.7):g.p[o].life<=H.n?999:.8}
+    else if(H.a==='freeze'){const t=g.auto('freeze',1,i);s=t&&!t.frozen?g.ap(t,o)*.9-.4:0}
+    else if(H.a==='sprout')s=1.6+(f.length?1.6:0)+(p.life<10?1.5:0);else if(H.a==='fort')s=1.8;
+    else if(H.a==='dmgAll')s=f.reduce((x,u)=>x+(u.shield?.8:u.hp<=H.n?g.worth(u,o)+1:.7),0)-1.2;
+    else if(H.a==='heal')s=Math.min(H.n,LIFE-p.life)*.9;else if(H.a==='pact')s=p.life>7?1.6+(p.hand.length<4?1.6:0):-1;
+    if(s>0)acts.push({hero:1,s})}
   if(!acts.length)return null;
   if(level===0){if(g.r()<.12)return null;return acts[Math.floor(g.r()*acts.length)]}
   acts.sort((a,b)=>b.s-a.s);if(level===1)return acts[0].s>0?acts[0]:null;
   const now=evalState(g,i);let best=null,bv=now+.05;                        /* 어려움: 후보를 가상으로 두고, 이어지는 내 턴까지 본 뒤 고름 */
   for(const a of acts.slice(0,7)){let v=0;for(let k=0;k<2;k++){const c=clone(g,(g.r()*1e9)|0);c.p[i].deck=c.shuffle(c.p[i].deck);doAct(c,i,toClone(g,c,i,a));for(let m=0;m<14&&c.win===null;m++){const b=think(c,i,1);if(!b)break;doAct(c,i,b)}v+=evalState(c,i)/2}if(v>bv){bv=v;best=a}}
   return best}
-function toClone(g,c,i,a){return a.play!==undefined?a:{atk:c.p[i].field[g.p[i].field.indexOf(a.atk)],to:a.to?c.p[1-i].field[g.p[1-i].field.indexOf(a.to)]:null}}
-function doAct(g,i,a){return a.play!==undefined?g.play(i,a.play,a.tg):g.attack(i,a.atk,a.to)}
+function toClone(g,c,i,a){return a.play!==undefined||a.hero?a:{atk:c.p[i].field[g.p[i].field.indexOf(a.atk)],to:a.to?c.p[1-i].field[g.p[1-i].field.indexOf(a.to)]:null}}
+function doAct(g,i,a){return a.hero?g.hero(i,a.tg):a.play!==undefined?g.play(i,a.play,a.tg):g.attack(i,a.atk,a.to)}
 function aiTurn(g,level){const i=g.cur;for(let k=0;k<40&&g.win===null;k++){const a=think(g,i,level);if(!a||!doAct(g,i,a))break}}
-const api={Game,text,think,doAct,aiTurn,has,rng,TXT,LIFE,MAXCOST,MAXF,TARGET,RESO,THEMES};if(typeof module!=='undefined')module.exports=api;else root.Engine=api;
+const api={Game,text,think,doAct,aiTurn,has,rng,TXT,LIFE,MAXCOST,MAXF,TARGET,RESO,THEMES,HEROES,heroOf};if(typeof module!=='undefined')module.exports=api;else root.Engine=api;
 })(this);

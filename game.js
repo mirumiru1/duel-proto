@@ -15,7 +15,7 @@ function cardCanvas(c,z=1){const v=document.createElement('canvas');v.width=Math
   Promise.all([c.pic?load(c.id):0,c.kind==='유니트'&&c.el!=='무'?load('bg_'+c.el):0]).then(d);return v}
 function backCanvas(z=1){const v=document.createElement('canvas');v.width=Math.ceil(308*z);v.height=Math.ceil(432*z);const k=v.getContext('2d');k.setTransform(z,0,0,z,0,0);back(k);if(!pic('back'))load('back').then(()=>{if(pic('back')){k.clearRect(0,0,308,432);back(k)}});return v}
 const STYLE={불:'빠르게 몰아쳐 끝냄',물:'얼리고 약하게 만듦',숲:'모일수록 강해짐',대지:'코인에 승부를 검',금속:'아이템으로 강해짐',빛:'막고 회복하며 버팀',암흑:'피를 빨고 되살림'};
-const KW={속공:'낸 턴에 바로 공격합니다.',수호:'상대는 이 유니트부터 공격해야 합니다. 수호가 있는 동안 라이프도 공격받지 않습니다.',관통:'상대 DP를 무시합니다.',흡혈:'전투로 준 피해만큼 라이프를 회복합니다.',재생:'내 턴 시작마다 HP를 1 회복합니다.',보호막:'처음 받는 피해를 한 번 막습니다.',무리:'같은 속성의 다른 내 유니트 수만큼 AP가 오릅니다(최대 3).',장비숙련:'아이템을 장착하면 AP와 DP가 1씩 오릅니다.',연격:'한 턴에 두 번 공격합니다.',빙결:'다음 자기 턴에 공격하지 못합니다.',맹독:'전투로 피해를 준 유니트를 파괴합니다.',침묵:'능력과 효과가 모두 사라집니다.',분신:'AP 1 · HP 1의 복제 유니트. 죽으면 사라집니다.',코인:'싸울 때마다 던져 앞면 수만큼 능력이 바뀝니다.'};
+const KW={속공:'낸 턴에 바로 공격합니다.',수호:'상대는 이 유니트부터 공격해야 합니다. 수호가 있는 동안 라이프도 공격받지 않습니다.',관통:'상대 DP를 무시합니다.',흡혈:'전투로 준 피해만큼 라이프를 회복합니다.',재생:'내 턴 시작마다 HP를 1 회복합니다.',보호막:'처음 받는 피해를 한 번 막습니다.',무리:'같은 속성의 다른 내 유니트 수만큼 AP가 오릅니다(최대 3).',장비숙련:'아이템을 장착하면 AP와 DP가 1씩 오릅니다.',연격:'한 턴에 두 번 공격합니다.',빙결:'다음 자기 턴에 공격하지 못합니다.',맹독:'전투로 피해를 준 유니트를 파괴합니다.',침묵:'능력과 효과가 모두 사라집니다.',휩쓸기:'유니트를 공격할 때 그 양옆 유니트에게도 AP의 절반(올림)만큼 피해를 줍니다.',분신:'AP 1 · HP 1의 복제 유니트. 죽으면 사라집니다.',코인:'싸울 때마다 던져 앞면 수만큼 능력이 바뀝니다.'};
 const ICON={함정:new Path2D('M6 46h52M10 46l6-20 7 13 9-19 9 19 7-13 6 20M24 54h16'),아이템:new Path2D('M12 52 42 22 50 6l8 8-16 8M8 44l12 12M14 50l-6 8'),마법:new Path2D('M32 4l7 19 21 1-16 13 6 21-18-12-18 12 6-21L4 24l21-1z'),지형:new Path2D('M3 54 24 18l11 18 8-12 18 30zM17 30l7 5 6-6'),
   인첸트:(()=>{const p=new Path2D('M32 13 48 42H16zM32 51 16 22h32z');p.moveTo(59,32);p.arc(32,32,27,0,7);p.moveTo(51,32);p.arc(32,32,19,0,7);return p})()};
 const TG=['dmg','weaken','freeze','destroy','buff','bounce','silence'];
@@ -210,7 +210,7 @@ function startScene(){game++;g=null;busy=false;scene='menu';clearBoard();META.sh
 async function begin(c){const id=++game;level=c.level;busy=true;clearBoard();META.hide();
   me=Math.random()<.5?0:1;foe=1-me;const D=[];D[me]=c.mine.map(i=>BY[i]);D[foe]=c.foe.map(i=>BY[i]);scene='load';
   await Promise.all([loadCards([...D[0],...D[1]]),load('bg_'+c.myEl),load('bg_'+c.foeEl)]);if(id!==game)return;
-  g=new E.Game(D[0],D[1],Math.floor(Math.random()*2**31));if(c.foeLife)g.p[foe].life=g.p[foe].maxLife=c.foeLife;g.names=[];g.names[me]=c.myEl;g.names[foe]=c.foeEl;scene='duel';V.mull={set:new Set()};reconcile()}
+  {const hs=[];hs[me]=c.myEl;hs[foe]=c.foeEl;g=new E.Game(D[0],D[1],Math.floor(Math.random()*2**31),null,hs)}if(c.foeLife)g.p[foe].life=g.p[foe].maxLife=c.foeLife;g.names=[];g.names[me]=c.myEl;g.names[foe]=c.foeEl;scene='duel';V.mull={set:new Set()};reconcile()}
 /* 시작 손패 교체가 끝나면 첫 턴 시작 */
 async function afterMull(){const id=game,m=V.mull;if(!m||!g)return;V.mull=null;const idx=[...m.set];
   if(idx.length){g.mulligan(me,idx);V.hand[me]=V.hand[me].filter((s,k)=>!m.set.has(k));sfx('swing')}
@@ -235,17 +235,24 @@ async function act(fn,o={}){const id=game,snap=[];for(const i of[0,1])for(const 
   if(as){await wait(70);await tw(as,{ox:0,oy:0},CFG.back,easeOut);as.top=false;if(id!==game)return}
   reconcile();await wait(hit?CFG.hitWait:200);if(id!==game)return;if(g.win!==null)finish()}
 function needs(c){if(c.kind==='아이템')return'item';const f=(c.fx||[]).find(e=>TG.includes(e.a)&&(c.kind==='마법'||e.t==='S'));return f?(f.a==='buff'?'mine':'foe'):null}
-function targets(){if(!sel||!g)return[];if(sel.t==='atk')return g.targets(me);const c=g.p[me].hand[sel.k];if(!c)return[];const n=needs(c);
+function targets(){if(!sel||!g)return[];if(sel.t==='pow')return sel.side==='mine'?g.p[me].field:g.p[foe].field;if(sel.t==='atk')return g.targets(me);const c=g.p[me].hand[sel.k];if(!c)return[];const n=needs(c);
   if(!n||(c.kind==='유니트'&&!sel.pin))return[];return n==='foe'?g.p[foe].field:n==='item'?g.p[me].field.filter(u=>u.items.length<2):g.p[me].field}
 function clearSel(){if(sel&&sel.t==='hand'){const s=V.hand[me][sel.k];if(s)s.drag=false}sel=null}
 async function use(k,tg){const id=game,c=g.p[me].hand[k],s=V.hand[me][k];busy=true;clearSel();
   if(c.kind==='유니트'){V.spawn=s?{x:s.x,y:Math.min(s.y,L.rowMe+60)}:null;sfx('play')}else{V.casts.push({c,x:s?s.x:VW/2,y:s?s.y:VH-100,t:0});sfx('spell')}
   await act(()=>g.play(me,k,tg));if(id!==game)return;busy=false}
 async function attack(u,t){const id=game;busy=true;clearSel();await act(()=>g.attack(me,u,t||null),{a:u,t,life:foe});if(id!==game)return;busy=false}
+/* 영웅 능력 (v0.6): 초상화 옆 버튼. 대상이 필요하면 고른 뒤 발동 */
+function heroPress(){if(scene!=='duel'||V.modal||V.mull||busy||!g||g.cur!==me||g.win!==null)return;const p=g.p[me],H=p.hero;if(!H)return;
+  if(!g.canHero(me)){say(p.used?'영웅 능력은 한 턴에 한 번 씁니다':p.cost<H.cost?`코스트가 ${H.cost-p.cost} 모자랍니다`:H.a==='sprout'?'유니트는 5장까지 놓을 수 있습니다':H.a==='fort'?'내 유니트가 없습니다':'상대 유니트가 없습니다');sfx('no');return}
+  const side=H.a==='fort'?'mine':(H.a==='dmg'||H.a==='freeze')&&g.p[foe].field.length?'foe':null,l=side==='mine'?g.p[me].field:g.p[foe].field;
+  if(side&&l.length>1){clearSel();sel={t:'pow',side};say(`${H.pow}: ${side==='foe'?'상대':'내'} 유니트를 고르세요`,2400);return}heroUse(side?l[0]:null)}
+async function heroUse(tg){const id=game,H=g.p[me].hero,h=heroPos(me);busy=true;clearSel();sfx('spell');burst(h.x,h.y,COL[g.names[me]][0],26);say(`${H.pow} — ${H.d}`,1800);await act(()=>g.hero(me,tg));if(id!==game)return;busy=false}
 async function endTurn(){if(busy||!g||g.win!==null||g.cur!==me||scene!=='duel'||V.modal)return;clearSel();busy=true;sfx('click');foeTurn(game,true)}
 async function foeTurn(id,pass){busy=true;if(pass){bannerShow('상대 턴','#ff8a75');sfx('foe');await act(()=>g.next())}else reconcile();await wait(750);
   for(let k=0;k<40&&g&&id===game&&g.win===null;k++){const a=E.think(g,foe,level);if(!a)break;
     if(a.play!==undefined){const c=g.p[foe].hand[a.play];if(c.kind==='함정'){say('상대가 함정을 깔았습니다',1500);sfx('draw');await wait(700)}else{V.reveal={c,t:0};sfx(c.kind==='유니트'?'play':'spell');await wait(CFG.reveal)}if(id!==game)return;V.reveal=null;V.spawn={x:VW/2,y:L.mid-40};await act(()=>E.doAct(g,foe,a))}
+    else if(a.hero){const H=g.p[foe].hero,h=heroPos(foe);say(`상대 영웅 능력: ${H.pow} — ${H.d}`,1900);sfx('spell');burst(h.x,h.y,COL[g.names[foe]][0],26);await wait(500);if(id!==game)return;await act(()=>E.doAct(g,foe,a))}
     else await act(()=>E.doAct(g,foe,a),{a:a.atk,t:a.to,life:me});
     if(id!==game)return;await wait(CFG.foeGap)}
   if(!g||id!==game||g.win!==null)return;await act(()=>g.next());if(id!==game||g.win!==null)return;busy=false;bannerShow('내 턴','#ffd76a');sfx('turn')}
@@ -264,12 +271,12 @@ function pick(){const{x,y}=mouse,bl=V.modal?mbtns:btns;for(let i=bl.length-1;i>=
   for(const s of V.units.values())if(inRect(x,y,s.x,s.y,FW(s.i),FH(s.i)))return{t:'unit',u:s.u,i:s.i};
   for(const z of zones)if(inRect(x,y,z.x,z.y,z.w,z.h))return z.q;return null}
 function setMouse(e){mouse.x=(e.clientX-OX)/SC;mouse.y=(e.clientY-OY)/SC;mouse.touch=e.pointerType==='touch'}
-function tryResolve(h){if(!sel||!h)return false;
+function tryResolve(h){if(!sel||!h)return false;if(sel.t==='pow'){if(h.t==='unit'&&targets().includes(h.u)){heroUse(h.u);return true}return false}
   if(sel.t==='atk'){const tl=g.targets(me);if(h.t==='unit'&&h.i===foe){if(tl.includes(h.u)){attack(sel.u,h.u);return true}say('수호 유니트부터 공격해야 합니다');sfx('no');return false}
     if(h.t==='hero'&&h.i===foe){if(g.canFace(me)){attack(sel.u,null);return true}say('수호 유니트가 있으면 라이프를 공격할 수 없습니다');sfx('no')}return false}
   if(h.t==='unit'&&targets().includes(h.u)){use(sel.k,h.u);return true}return false}
 function press(id){sfx('click');const[a,v]=id.split(':');
-  if(a==='end')endTurn();else if(a==='mull')afterMull();else if(a==='help')V.modal={t:'help'};else if(a==='quit')V.modal={t:'quit'};else if(a==='close')V.modal=null;else if(a==='home'){if(g&&g.win===null)META.result(false,true);startScene()}
+  if(a==='end')endTurn();else if(a==='hero')heroPress();else if(a==='foehero'){const H=g&&g.p[foe].hero;if(H)say(`상대 영웅 ${H.name} · ${H.pow}(코스트 ${H.cost}): ${H.d}`,2600)}else if(a==='mull')afterMull();else if(a==='help')V.modal={t:'help'};else if(a==='quit')V.modal={t:'quit'};else if(a==='close')V.modal=null;else if(a==='home'){if(g&&g.win===null)META.result(false,true);startScene()}
   else if(a==='mute'){opt.mute=!opt.mute;save();if(!opt.mute){audio();sfx('click')}}}
 cv.addEventListener('pointerdown',e=>{if(e.button>0){clearSel();return}audio();setMouse(e);mouse.down=true;mouse.sx=mouse.x;mouse.sy=mouse.y;mouse.moved=false;try{cv.setPointerCapture(e.pointerId)}catch{}
   const h=pick();if(h&&h.t==='btn'){mouse.down=false;press(h.id);return}
@@ -307,12 +314,14 @@ function drawHero(k,i){const p=g.p[i],h=heroPos(i),el=g.names[i],[l,m,d]=COL[el]
   k.save();k.beginPath();k.arc(h.x,h.y,r,0,7);k.clip();k.fillStyle=lg(k,h.x-r,h.y-r,h.x+r,h.y+r,m,d);k.fillRect(h.x-r,h.y-r,r*2,r*2);k.fillStyle=rg(k,h.x,h.y,5,r,l+'88',l+'00');k.fillRect(h.x-r,h.y-r,r*2,r*2);
   const im=pic(COVER[el]);if(im)cover(k,im,h.x-r,h.y-r,r*2,r*2,.15);k.restore();
   k.strokeStyle=d;k.lineWidth=8;k.beginPath();k.arc(h.x,h.y,r,0,7);k.stroke();k.strokeStyle=l;k.lineWidth=3;k.stroke();
-  T(k,`${mine?'나':'상대'} · ${el}`,h.x,h.y-r-20,`800 17px ${SERIF}`,'#f0e5cd','center','#000a',4);
+  T(k,`${mine?'나':'상대'} · ${p.hero?p.hero.name:el}`,h.x,h.y-r-20,`800 17px ${SERIF}`,'#f0e5cd','center','#000a',4);
   const gx=h.x+r*.74,gy=h.y+r*.7;k.fillStyle=rg(k,gx-8,gy-10,3,34,'#ff8a75','#8f1410');k.beginPath();k.arc(gx,gy,31,0,7);k.fill();k.strokeStyle='#fff';k.lineWidth=3;k.stroke();
   T(k,Math.max(0,p.life),gx,gy+2,`900 32px ${SANS}`,'#fff','center','#000a',5);
   const top=Math.max(p.max,p.cost),c=costPos(i);for(let n=0;n<10;n++){const x=c.x-72+n*16;k.beginPath();k.moveTo(x,c.y-10);k.lineTo(x+6,c.y);k.lineTo(x,c.y+10);k.lineTo(x-6,c.y);k.closePath();
     k.fillStyle=n<p.cost?'#7fdcff':n<top?'#2c5d78':'#0006';k.fill();k.strokeStyle=n<p.cost?'#e6f8ff':'#ffffff30';k.lineWidth=1.2;k.stroke()}
-  T(k,`코스트 ${p.cost}/${p.max}`,c.x,c.y+26,`700 15px ${SANS}`,'#cfefff','center','#000a',3)}
+  T(k,`코스트 ${p.cost}/${p.max}`,c.x,c.y+26,`700 15px ${SANS}`,'#cfefff','center','#000a',3);
+  const H=p.hero;if(H){const bw=L.port?138:170,bh=44,bx=L.port?h.x+r+34:h.x-bw/2,by=L.port?h.y-bh/2-4:mine?h.y+r+72:h.y-r-80,can=mine&&g.cur===me&&!busy&&g.win===null&&!V.mull&&g.canHero(me);
+    button(k,btns,mine?'hero':'foehero',bx,by,bw,bh,p.used?`${H.pow} ✓`:`${H.pow} ◆${H.cost}`,{size:L.port?15:17,weight:800,gold:can,on:mine&&sel&&sel.t==='pow',glow:mine&&sel&&sel.t==='pow'})}}
 function drawDeck(k,i){const p=g.p[i],d=deckPos(i),w=L.deckW,hh=w*1.4,n=Math.min(4,Math.ceil(p.deck.length/12));for(let j=0;j<n;j++)place(k,d.x-j*3,d.y-j*3,w,back);
   if(!n){k.strokeStyle='#ffffff30';k.setLineDash([6,6]);k.lineWidth=2;rr(k,d.x-w/2,d.y-hh/2,w,hh,8);k.stroke();k.setLineDash([])}
   T(k,`덱 ${p.deck.length}`,d.x,d.y+hh/2+22,`800 17px ${SANS}`,'#f0e5cd','center','#000a',4);T(k,`버린 카드 ${p.grave.length}`,d.x,d.y+hh/2+44,`600 13px ${SANS}`,'#f0e5cda0','center')}
@@ -339,8 +348,8 @@ function drawBoard(k){const my=g.cur===me&&!busy&&g.win===null,p=g.p[me],t=g.ter
     wrap(k,'바꾸고 싶은 카드를 누르세요. 고른 카드는 덱에 넣고 섞은 뒤 같은 수만큼 다시 뽑습니다.',VW-60,`500 19px ${SANS}`).forEach((s,i)=>T(k,s,VW/2,M.sub+i*26,`500 19px ${SANS}`,'#f0e5cdc8'));
     button(k,btns,'mull',VW/2-150,M.btn,300,64,n?`${n}장 바꾸고 시작`:'이대로 시작',{gold:true,size:24,serif:true,weight:900,glow:true})}}
 function hudKey(){if(scene!=='duel'||!g)return[scene,VW,VH,opt.mute,hover&&hover.t==='btn'?hover.id:'',Object.keys(IM).filter(n=>IM[n].ok).length].join();
-  return['d',VW,VH,me,g.names,g.cur,busy,g.win,opt.mute,hover&&hover.t==='btn'?hover.id:'',g.terrain&&g.terrain.id,sel?sel.t:'',sel&&sel.t==='atk'&&g.canFace(me),dropping()&&(mouse.y<L.dropY?2:1),V.mull?V.mull.set.size:-1,
-    ...g.p.map(p=>[p.life,p.cost,p.max,p.deck.length,p.grave.length,p.ench.map(c=>c.id).join('.')+'~'+p.traps.map(c=>c.id).join('.'),p.hand.length,p.field.length,p.field.filter(u=>u.ready).length].join('/'))].join()}
+  return['d',VW,VH,me,g.names,g.cur,busy,g.win,opt.mute,hover&&hover.t==='btn'?hover.id:'',g.terrain&&g.terrain.id,sel?sel.t:'',sel&&sel.t==='atk'&&g.canFace(me),g.canHero(me),!!V.mull,dropping()&&(mouse.y<L.dropY?2:1),V.mull?V.mull.set.size:-1,
+    ...g.p.map(p=>[p.used,p.life,p.cost,p.max,p.deck.length,p.grave.length,p.ench.map(c=>c.id).join('.')+'~'+p.traps.map(c=>c.id).join('.'),p.hand.length,p.field.length,p.field.filter(u=>u.ready).length].join('/'))].join()}
 function notesPaint(c,u,w){const ks=[...new Set([...(c.k||[]),...(c.up&&c.up.k||[]),...(u?u.items.flatMap(t=>t.up.k||[]):[]),...(c.coin?['코인']:[]),...((c.text||'').includes('빙결')||u&&u.frozen?['빙결']:[])])];
   const rows=ks.map(n=>[n,KW[n]]);if(u&&u.items.length)rows.push(['장착',u.items.map(t=>`${t.name}(${t.text.replace('장착한 유니트: ','').replace(/\.$/,'')})`).join(', ')]);if(!rows.length)return null;
   const f=`500 15px ${SANS}`,Ls=rows.map(([n,s])=>[n,wrap(MC,s,w-28,f)]),h=Ls.reduce((a,[,l])=>a+26+l.length*20+8,0)+12;
@@ -353,7 +362,7 @@ function drawModal(k){const m=V.modal;k.fillStyle='#05070dc8';k.fillRect(0,0,VW,
   else if(m.t==='quit'){const[x,y]=panel(520,250);T(k,'결투를 그만둘까요?',VW/2,y+70,`900 34px ${SERIF}`,'#f6ead0');T(k,'그만두면 진 것으로 처리됩니다.',VW/2,y+120,`500 18px ${SANS}`,'#f0e5cdc0');
     button(k,mbtns,'home',VW/2-210,y+164,200,54,'그만두기',{size:19});button(k,mbtns,'close',VW/2+10,y+164,200,54,'계속하기',{gold:true,size:19,weight:900})}
   else{const cols=L.port?1:2,pw=Math.min(860,VW-28),f=`500 16.5px ${SANS}`,f2=`500 14px ${SANS}`,cw=(pw-80)/cols-20;
-    const rules=['시작할 때 손패에서 바꾸고 싶은 카드를 골라 한 번 다시 뽑을 수 있습니다.','상대 라이프 '+E.LIFE+'을 0으로 만들면 이깁니다. 덱이 비어 카드를 못 뽑으면 집니다.','공명: 내 필드에 같은 테마 유니트가 3장 이상이면 그 유니트들이 강해집니다. 테마에 따라 AP 또는 DP가 1 오릅니다. 테마 이름은 카드 종류 옆에 적혀 있습니다.','코스트는 매 턴 1씩 늘어 10까지 찹니다. 후공은 첫 두 턴에 1을 더 받습니다.','손패 카드를 내 필드로 끌어다 놓으면 냅니다. 마법·아이템은 대상 유니트로 끌어다 놓습니다.','금색으로 빛나는 내 유니트에서 상대 유니트로 끌면 공격합니다. 유니트는 낸 다음 턴부터 공격합니다.','상대에게 수호 유니트가 없으면 상대 초상화(라이프)를 바로 공격할 수 있습니다. 수호가 있으면 수호부터 쓰러뜨려야 합니다.','피해는 공격한 쪽 AP에서 받는 쪽 DP를 뺀 값이고 최소 1입니다. 양쪽이 동시에 피해를 줍니다.','지형은 양쪽의 해당 속성 유니트를 모두 강하게 합니다.','함정은 뒤집어 깔아 두는 카드입니다. 상대가 조건에 맞는 카드를 쓰면 저절로 발동하고 사라집니다. 2장까지 깔 수 있습니다.','카드를 누르고 있거나 마우스를 올리면 크게 보입니다. Esc: 선택 취소 · E: 턴 끝내기 · M: 소리'].map(s=>wrap(MC,s,pw-100,f));
+    const rules=['시작할 때 손패에서 바꾸고 싶은 카드를 골라 한 번 다시 뽑을 수 있습니다.','상대 라이프 '+E.LIFE+'을 0으로 만들면 이깁니다. 덱이 비어 카드를 못 뽑으면 집니다.','공명: 내 필드에 같은 테마 유니트가 3장 이상이면 그 유니트들이 강해집니다. 테마에 따라 AP 또는 DP가 1 오릅니다. 테마 이름은 카드 종류 옆에 적혀 있습니다.','영웅 능력: 초상화 옆 버튼으로 내 턴마다 한 번 씁니다(◆ 숫자가 코스트). '+(g.p[me].hero?`내 영웅 ${g.p[me].hero.name} — ${g.p[me].hero.pow}: ${g.p[me].hero.d}. `:'')+(g.p[foe].hero?`상대 영웅 ${g.p[foe].hero.name} — ${g.p[foe].hero.pow}: ${g.p[foe].hero.d}.`:''),'코스트는 매 턴 1씩 늘어 10까지 찹니다. 후공은 첫 두 턴에 1을 더 받습니다.','손패 카드를 내 필드로 끌어다 놓으면 냅니다. 마법·아이템은 대상 유니트로 끌어다 놓습니다.','금색으로 빛나는 내 유니트에서 상대 유니트로 끌면 공격합니다. 유니트는 낸 다음 턴부터 공격합니다.','상대에게 수호 유니트가 없으면 상대 초상화(라이프)를 바로 공격할 수 있습니다. 수호가 있으면 수호부터 쓰러뜨려야 합니다.','피해는 공격한 쪽 AP에서 받는 쪽 DP를 뺀 값이고 최소 1입니다. 양쪽이 동시에 피해를 줍니다.','지형은 양쪽의 해당 속성 유니트를 모두 강하게 합니다.','함정은 뒤집어 깔아 두는 카드입니다. 상대가 조건에 맞는 카드를 쓰면 저절로 발동하고 사라집니다. 2장까지 깔 수 있습니다.','카드를 누르고 있거나 마우스를 올리면 크게 보입니다. Esc: 선택 취소 · E: 턴 끝내기 · M: 소리'].map(s=>wrap(MC,s,pw-100,f));
     const ents=Object.entries(KW).map(([n,s])=>[n,wrap(MC,s,cw,f2)]),rowH=[];ents.forEach(([,l],j)=>{const r=Math.floor(j/cols);rowH[r]=Math.max(rowH[r]||0,24+l.length*17+8)});
     const h=96+rules.reduce((a,l)=>a+l.length*24,0)+18+rowH.reduce((a,b)=>a+b,0)+84,[x,y]=panel(pw,h);T(k,'규칙',x+40,y+52,`900 36px ${SERIF}`,'#ffd76a','left');let yy=y+100;
     for(const l of rules)l.forEach((s,j)=>{T(k,(j?'':'· ')+s,x+(j?56:40),yy,f,'#f0e5cd','left');yy+=24});yy+=18;
@@ -388,6 +397,7 @@ function syncCards(){live.clear();if(scene!=='duel'||!g){sweep(Lopp);sweep(Lunit
   sweep(Lopp);sweep(Lunit);sweep(Lhand)}
 function arrowDraw(){fxG.clear();fcSp.visible=false;if(!sel||busy||scene!=='duel')return;let x0,y0,color='#ff5a45';
   if(sel.t==='atk'){const s=V.units.get(sel.u.uid);if(!s)return;x0=s.x;y0=s.y-FH(me)*.3}
+  else if(sel.t==='pow'){const h=heroPos(me);x0=h.x;y0=h.y-L.heroR;if(sel.side==='mine')color='#8fe08a'}
   else{const s=V.hand[me][sel.k],c=g.p[me].hand[sel.k];if(!s||!c||(!sel.arrow&&!sel.pin))return;x0=s.x;y0=s.y-(sel.pin?0:L.handH*.5+70);if(needs(c)!=='foe')color='#8fe08a'}
   const x1=mouse.x,y1=mouse.y,mx=(x0+x1)/2,my=Math.min(y0,y1)-90,n=22;
   for(let i=1;i<n;i++){const t=(i+(now/60%1))/n,a=1-t;fxG.circle(a*a*x0+2*a*t*mx+t*t*x1,a*a*y0+2*a*t*my+t*t*y1,4+t*5).fill({color,alpha:.35+t*.65})}

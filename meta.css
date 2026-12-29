@@ -149,3 +149,12 @@ nav button i{display:block;height:24px}nav button.on{color:#ffd76a!important;box
 #meta[data-view=gacha]{background:linear-gradient(#0a0e19a8,#0a0e19d8 60%,#070a12f0),url(img/bg_gacha.webp) center top/cover no-repeat,#0a0e19;background-attachment:local,fixed,fixed}
 #meta[data-view=title]{background:linear-gradient(#0a0e1960,#0a0e19b0 70%,#070a12e8),url(img/bg_menu.webp) center top/cover no-repeat,#0a0e19}
 .packart.img{background:url(img/pack.webp) center/contain no-repeat}.packart.img canvas{display:none}
+
+/* v0.6: 카드 위에서도 세로로 밀어 내릴 수 있게 (index.html의 canvas{touch-action:none}은 대결 화면용) */
+#meta canvas,#pop canvas{touch-action:pan-y}
+.minus{position:absolute;top:30%;left:2px;width:40px;height:40px;border-radius:50%;border:2px solid #ffb3a6!important;background:#7a1c14f2!important;font-size:26px!important;font-weight:900;line-height:1;padding:0 0 4px}
+.card.in{outline:2.5px solid #ffd76a;outline-offset:-1px;border-radius:9px}.card.in .badge{border-color:#ffd76a;color:#ffd76a}
+.heroline{margin:2px 0 0;font-size:12.5px;color:#f0e5cdc8}.heroline b{color:#ffd76a}.heroof{font-size:12px;font-weight:500;color:#f0e5cdb0}
+.zoom{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#05070df2;padding:14px}
+.zoom canvas{display:block;width:min(88vw,60vh);height:auto;touch-action:manipulation}.zoom .hint{text-align:center;margin:0}
+.deckv{padding-bottom:40px}
