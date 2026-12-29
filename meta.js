@@ -89,7 +89,7 @@ let titled=false;
 function titleView(){const fan=h('div','fan');CARDS.filter(c=>c.grade==='전설'&&c.kind==='유니트').slice(3,8).forEach(c=>fan.append(DUEL.cardCanvas(c,.7)));
   return h('section',{cls:'titlev',on:()=>{titled=true;DUEL.sfx('turn');render()}},h('p','over','카드 듀얼'),h('h1','title','일곱 번째 밤'),fan,h('p','tap','화면을 눌러 시작'),h('p','ver','시제품 v0.5'))}
 function render(){if(!titled)return $.replaceChildren(titleView());if(!S.started)return $.replaceChildren(firstView());const f={home:homeView,duel:duelView,arena:arenaView,decks:decksView,deck:deckView,gacha:gachaView,shop:shopView}[view]||homeView;$.replaceChildren(f(),nav());$.scrollTop=0}
-const top=ids=>ids.slice().sort((a,b)=>GR.indexOf(BY[b].grade)-GR.indexOf(BY[a].grade)||(BY[b].kind==='유니트')-(BY[a].kind==='유니트'))[0];
+const top=ids=>ids.slice().sort((a,b)=>(BY[b].kind==='유니트')-(BY[a].kind==='유니트')||GR.indexOf(BY[b].grade)-GR.indexOf(BY[a].grade))[0];
 const cover=d=>{const id=top(d.ids);return id?DUEL.cardCanvas(BY[id],.62):h('div','empty','빈 덱')};
 
 function firstView(){return h('section','first',h('h1','title','일곱 번째 밤'),h('p','sub','시작 덱을 하나 고르세요. 속성마다 성격이 다른 테마 덱이 3개씩 있습니다. 고른 덱의 카드 30장으로 시작하고, 다른 테마 카드는 대결과 뽑기로 모읍니다.'),
