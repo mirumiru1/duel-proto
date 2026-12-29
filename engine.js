@@ -19,7 +19,7 @@ const TXT={dmg:n=>`상대 유니트 하나에 피해 ${n}`,dmgAll:n=>`상대 모
  draw:n=>`카드 ${n}장 뽑기`,buffAll:n=>`다른 내 유니트 전부 AP +${n}`,guardAll:n=>`다른 내 유니트 전부 DP +${n}`,healAll:n=>`내 유니트 전부 HP ${n} 회복`,
  weaken:n=>`상대 유니트 하나 AP -${n}`,freeze:()=>`상대 유니트 하나 빙결`,mill:n=>`상대 덱 위 ${n}장 버리기`,revive:()=>`버린 더미의 유니트 1장을 손으로`,
  destroy:()=>`상대 유니트 하나 파괴`,cost:n=>`이번 턴 코스트 +${n}`,loss:n=>`내 라이프 -${n}`,buff:n=>`내 유니트 하나 AP +${n}`,
- ramp:n=>`내 최대 코스트 +${n}`,tax:n=>`상대의 다음 턴 코스트 -${n}`,cycle:n=>`내 손패를 덱에 섞고 그만큼 다시 뽑은 뒤 ${n}장 더 뽑기`,bounce:()=>`상대 유니트 하나를 주인의 덱에 섞어 넣기`,summon:n=>`분신(1/1) ${n}장 소환`,silence:()=>`상대 유니트 하나 침묵`};   /* v0.4 */
+ ramp:n=>`내 최대 코스트 +${n}`,tax:n=>`상대의 다음 턴 코스트 -${n}`,cycle:n=>`내 손패를 덱에 섞고 그만큼 다시 뽑은 뒤 ${n}장 더 뽑기`,bounce:()=>`상대 유니트 하나를 주인의 덱에 섞어 넣기`,summon:n=>`분신(1/1) ${n}장 소환`,silence:()=>`상대 유니트 하나 침묵`,token:n=>`분신(1/1) ${n}장 소환`};   /* v0.4 */
 /* 함정: 뒤집어 깔아 두면 상대가 카드를 쓸 때 발동. trap U = 상대가 유니트를 낼 때, S = 상대가 유니트가 아닌 카드를 쓸 때 */
 const TRAPTXT={dmg:n=>`그 유니트에 피해 ${n}`,freeze:()=>`그 유니트 빙결`,weaken:n=>`그 유니트 AP -${n}`,destroy:()=>`그 유니트 파괴`,counter:()=>`그 카드를 무효로 함`,bounce:()=>`그 유니트를 주인의 덱에 섞어 넣음`,silence:()=>`그 유니트 침묵`,buffAll:n=>`내 유니트 전부 AP +${n}`},MAXTRAP=2;
 const TRG={S:'소환할 때',D:'죽을 때',A:'공격할 때',T:'내 턴 시작마다',M:'내가 마법을 쓸 때'};
@@ -37,7 +37,7 @@ function text(c){
 function rng(seed){let s=seed>>>0;return()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 /* v0.7: 지금 열어 둔 테마 (속성마다 1개). 나머지는 잠김 — 뽑기·시작 덱·상대 덱에 안 나옴. 여기에 이름을 더하면 열림 */
 const OPEN=['용암 돌격대','빙하 수비대','늑대 무리','거석 수호대','제국 포병대','맹세 기사단','묘지 일족'];
-const BON=(typeof process!=="undefined"&&process.env.BON||"2,4,12").split(",").map(Number),SL=typeof process!=="undefined"&&+process.env.SL||0,SC=typeof process!=="undefined"&&process.env.SC?+process.env.SC:6;
+const BON=(typeof process!=="undefined"&&process.env.BON||"2,4").split(",").map(Number),SL=typeof process!=="undefined"&&+process.env.SL||0,SC=typeof process!=="undefined"&&process.env.SC?+process.env.SC:6;
 const has=(u,k)=>u.c.k&&u.c.k.includes(k)||u.items.some(i=>i.up.k&&i.up.k.includes(k));
 class Game{
   constructor(d0,d1,seed,log,heroes){this.r=rng(seed);this.log=log||(()=>{});this.p=[d0,d1].map(d=>({life:LIFE,deck:this.shuffle(d.slice()),hand:[],field:[],ench:[],traps:[],grave:[],max:0,cost:0}));this.fired=[];this.p.forEach((p,i)=>{const e=heroes?heroes[i]:heroOf(i?d1:d0);p.hero=e&&HEROES[e]?{el:e,...HEROES[e]}:null;p.used=false});
@@ -80,6 +80,7 @@ class Game{
       case'cycle':{const k=p.hand.length;p.deck.push(...p.hand);p.hand=[];this.shuffle(p.deck);for(let x=Math.min(k+n,p.deck.length-1);x>0;x--)this.draw(i);break}
       case'bounce':{const q=this.p[o],k=q.field.indexOf(t);if(k>=0){q.field.splice(k,1);t.dead=true;t.gone='되돌림';q.grave.push(...t.items);if(!t.c.token){q.deck.push(t.c0||t.c);this.shuffle(q.deck)}}break}
       case'summon':if(self)for(let x=0;x<n&&p.field.length<MAXF;x++){const b=self.c0||self.c;p.field.push({c:{id:b.id,kind:'유니트',el:b.el,grade:'커먼',name:'분신',cost:0,ap:1,dp:0,hp:1,k:[],fx:[],img:b.img,pic:b.pic,token:1,text:'분신. 죽으면 사라집니다.'},uid:++this.uid,hp:1,max:1,ap:0,dp:0,items:[],frozen:0,hits:0,ready:false,shield:false})}break;
+      case'token':for(let x=0;x<n&&p.field.length<MAXF;x++)p.field.push({c:{id:'token',kind:'유니트',el:(p.hero&&p.hero.el)||'무',grade:'커먼',name:'분신',cost:0,ap:1,dp:0,hp:1,k:[],fx:[],pic:0,token:1,text:'분신. 죽으면 사라집니다.'},uid:++this.uid,hp:1,max:1,ap:0,dp:0,items:[],frozen:0,hits:0,ready:false,shield:false});break;
       case'silence':t.c0=t.c0||t.c;t.c={...t.c,k:[],fx:[],coin:undefined,text:'침묵: 능력과 효과가 없습니다.'};t.ap=Math.min(t.ap,0);t.dp=Math.min(t.dp,0);t.shield=false;break;case'cost':p.cost+=n;break;case'buff':t.ap+=n;break}
   }
   hurt(u,i,n){if(u.dead||n<=0)return 0;if(u.shield){u.shield=false;return 0}u.hp-=n;if(u.hp<=0)this.kill(u,i);return n}
@@ -141,7 +142,7 @@ function cardScore(g,i,c){const o=1-i,f=g.p[o].field,m=g.p[i].field;
     else if(e.a==='destroy')s+=t?g.worth(t,o)-3:-9;else if(e.a==='freeze'||e.a==='weaken')s+=t?g.ap(t,o)*.9:-4;else if(e.a==='buffAll'||e.a==='guardAll')s+=m.length*2.2*n-2;else if(e.a==='buff')s+=t?n*1.5:-4;
     else if(e.a==='heal')s+=Math.min(n,LIFE-g.p[i].life)*.6;else if(e.a==='face')s+=g.p[o].life<=n?999:n*.7;else if(e.a==='healAll')s+=m.reduce((x,u)=>x+Math.min(n,u.max-u.hp),0)-1;
     else if(e.a==='draw')s+=n*2+1;else if(e.a==='revive')s+=g.p[i].grave.some(x=>x.kind==='유니트')?4:-3;else if(e.a==='mill')s+=n*.6;else if(e.a==='cost')s+=g.p[i].hand.some(x=>x.cost>g.p[i].cost&&x.cost<=g.p[i].cost-c.cost+n)?5:-3;else if(e.a==='loss')s-=n*.4
-    else if(e.a==='ramp')s+=g.p[i].max<MAXCOST?3+(MAXCOST-g.p[i].max)*.5:-6;else if(e.a==='tax')s+=n*1.6;else if(e.a==='cycle')s+=n*2+(g.p[i].hand.length>3?-2:1.5);else if(e.a==='bounce')s+=t?g.worth(t,o)+t.c.cost*.4-2:-9;else if(e.a==='silence')s+=t?g.mute(t)-2.5:-6}
+    else if(e.a==='ramp')s+=g.p[i].max<MAXCOST?3+(MAXCOST-g.p[i].max)*.5:-6;else if(e.a==='tax')s+=n*1.6;else if(e.a==='cycle')s+=n*2+(g.p[i].hand.length>3?-2:1.5);else if(e.a==='bounce')s+=t?g.worth(t,o)+t.c.cost*.4-2:-9;else if(e.a==='silence')s+=t?g.mute(t)-2.5:-6;else if(e.a==='token')s+=Math.min(n,MAXF-m.length)*2.4-(m.length>=MAXF?4:0)}
   return s}
 /* 할 일 하나를 돌려줌: {play:손번호} · {atk:유니트, to:대상|null} · null=턴 끝 */
 function think(g,i,level){level=level??1;const p=g.p[i],acts=[];
