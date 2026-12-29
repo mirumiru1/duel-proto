@@ -96,7 +96,7 @@ function nav(){return h('nav',null,[['home','홈'],['decks','덱'],['gacha','뽑
 let titled=false;
 function titleView(){const fan=h('div','fan');CARDS.filter(c=>c.grade==='전설'&&c.kind==='유니트').slice(3,8).forEach(c=>fan.append(DUEL.cardCanvas(c,.7)));
   return h('section',{cls:'titlev',on:()=>{titled=true;DUEL.sfx('turn');render()}},h('p','over','카드 듀얼'),h('h1','title','일곱 번째 밤'),fan,h('p','tap','화면을 눌러 시작'),h('p','ver','시제품 v0.5'))}
-function render(){if(!titled)return $.replaceChildren(titleView());if(!S.started)return $.replaceChildren(firstView());const f={home:homeView,duel:duelView,arena:arenaView,decks:decksView,deck:deckView,gacha:gachaView,shop:shopView}[view]||homeView;$.replaceChildren(f(),nav());$.scrollTop=0}
+function render(){$.dataset.view=titled?view:'title';if(!titled)return $.replaceChildren(titleView());if(!S.started)return $.replaceChildren(firstView());const f={home:homeView,duel:duelView,arena:arenaView,decks:decksView,deck:deckView,gacha:gachaView,shop:shopView}[view]||homeView;$.replaceChildren(f(),nav());$.scrollTop=0}
 const top=ids=>ids.slice().sort((a,b)=>(BY[b].kind==='유니트')-(BY[a].kind==='유니트')||GR.indexOf(BY[b].grade)-GR.indexOf(BY[a].grade))[0];
 const cover=d=>{const id=top(d.ids);return id?DUEL.cardCanvas(BY[id],.62):h('div','empty','빈 덱')};
 
@@ -166,7 +166,8 @@ function deckView(){const d=S.decks[ui.slot],ck=deckCheck(d),cnt={};for(const i 
     h('div','grid',list.length?list.map(c=>{const why=canAdd(d,c);return cardEl(c,{dim:!!why,badge:`${cnt[c.id]||0} / ${own(c.id)}`,on:()=>{if(why){toast(why);DUEL.sfx('no');return}d.ids.push(c.id);DUEL.sfx('draw');re()}})}):h('p','hint','조건에 맞는 카드가 없습니다.')),
     pages>1&&h('div','pager',btn('‹',()=>{ui.page--;re()},'',ui.page<1),h('span',null,`${ui.page+1} / ${pages}`),btn('›',()=>{ui.page++;re()},'',ui.page>=pages-1)))}
 
-function packArt(color){const a=h('div',{cls:'packart',css:`--c:${color}`});for(let i=0;i<3;i++)a.append(DUEL.backCanvas(.4));return a}
+const packImg=new Image();packImg.src='img/pack.webp';
+function packArt(color){const a=h('div',{cls:'packart'+(packImg.naturalWidth?' img':''),css:`--c:${color}`});for(let i=0;i<3;i++)a.append(DUEL.backCanvas(.4));return a}
 function gachaView(){if(TH[ui.packTh].el!==ui.packEl)ui.packTh=THOF(ui.packEl)[0];const P=M.pack,r=P.rate,el=ui.packEl,th=ui.packTh,nT=CARDS.filter(c=>c.th===th).length,
   ban=(color,title,sub,mid,...btns)=>h('div',{cls:'banner',css:`--c:${color}`},packArt(color),h('div','btxt',h('b',null,title),h('small',null,sub),mid,h('div','two',btns))),
   buy=(k,n,th2,title,color)=>btn(`${n}장 · ${NAME[k]} ${P[k]*n}`,()=>{const cost=P[k]*n;if(S[k]<cost)return toast(`${NAME[k]}${k==='gold'?'가':'이'} ${cost-S[k]} 모자랍니다`);S[k]-=cost;showPulls(openPack(th2,n),title+' '+n+'장',color)},n>1?'gold':'');

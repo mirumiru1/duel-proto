@@ -13,7 +13,7 @@ const COVER={불:'U747',물:'U527',숲:'U725',대지:'U414',금속:'U470',빛:'U
 /* 덱 편성·뽑기 화면(meta.js)에서 쓰는 카드 그림 한 장 */
 function cardCanvas(c,z=1){const v=document.createElement('canvas');v.width=Math.ceil(308*z);v.height=Math.ceil(432*z);const k=v.getContext('2d'),d=()=>{k.setTransform(z,0,0,z,0,0);k.clearRect(0,0,308,432);face(k,c)};
   Promise.all([c.pic?load(c.id):0,c.kind==='유니트'&&c.el!=='무'?load('bg_'+c.el):0]).then(d);return v}
-function backCanvas(z=1){const v=document.createElement('canvas');v.width=Math.ceil(308*z);v.height=Math.ceil(432*z);const k=v.getContext('2d');k.setTransform(z,0,0,z,0,0);back(k);return v}
+function backCanvas(z=1){const v=document.createElement('canvas');v.width=Math.ceil(308*z);v.height=Math.ceil(432*z);const k=v.getContext('2d');k.setTransform(z,0,0,z,0,0);back(k);if(!pic('back'))load('back').then(()=>{if(pic('back')){k.clearRect(0,0,308,432);back(k)}});return v}
 const STYLE={불:'빠르게 몰아쳐 끝냄',물:'얼리고 약하게 만듦',숲:'모일수록 강해짐',대지:'코인에 승부를 검',금속:'아이템으로 강해짐',빛:'막고 회복하며 버팀',암흑:'피를 빨고 되살림'};
 const KW={속공:'낸 턴에 바로 공격합니다.',수호:'상대는 이 유니트부터 공격해야 합니다. 수호가 있는 동안 라이프도 공격받지 않습니다.',관통:'상대 DP를 무시합니다.',흡혈:'전투로 준 피해만큼 라이프를 회복합니다.',재생:'내 턴 시작마다 HP를 1 회복합니다.',보호막:'처음 받는 피해를 한 번 막습니다.',무리:'같은 속성의 다른 내 유니트 수만큼 AP가 오릅니다(최대 3).',장비숙련:'아이템을 장착하면 AP와 DP가 1씩 오릅니다.',연격:'한 턴에 두 번 공격합니다.',빙결:'다음 자기 턴에 공격하지 못합니다.',맹독:'전투로 피해를 준 유니트를 파괴합니다.',침묵:'능력과 효과가 모두 사라집니다.',분신:'AP 1 · HP 1의 복제 유니트. 죽으면 사라집니다.',코인:'싸울 때마다 던져 앞면 수만큼 능력이 바뀝니다.'};
 const ICON={함정:new Path2D('M6 46h52M10 46l6-20 7 13 9-19 9 19 7-13 6 20M24 54h16'),아이템:new Path2D('M12 52 42 22 50 6l8 8-16 8M8 44l12 12M14 50l-6 8'),마법:new Path2D('M32 4l7 19 21 1-16 13 6 21-18-12-18 12 6-21L4 24l21-1z'),지형:new Path2D('M3 54 24 18l11 18 8-12 18 30zM17 30l7 5 6-6'),
@@ -152,7 +152,7 @@ function token(k,u,i){const c=u.c,[l]=body(k,c,false);frame(k,c,l);
   const st=[[56,ap,c.ap,'#e0661f','#7a2c08','AP'],[150,dp,c.dp,'#2f7fd0','#123a6a','DP'],[244,u.hp,u.hp<u.max?1e9:c.hp,'#3f9b45','#174a1b','HP']];
   for(const[x,v,b,c1,c2,n]of st){k.fillStyle=rg(k,x-10,358,4,44,c1,c2);k.beginPath();k.arc(x,372,38,0,7);k.fill();k.strokeStyle='#fff';k.lineWidth=3;k.stroke();
     T(k,n,x,349,`800 15px ${SANS}`,'#ffffffcc','center');T(k,v,x,380,`900 44px ${SANS}`,v>b?'#a8ff9a':v<b?'#ff8a75':'#fff','center','#000b',5)}}
-function back(k){k.fillStyle='#0008';rr(k,4,8,300,420,16);k.fill();k.fillStyle=lg(k,0,0,300,420,'#2b3554','#10162a');rr(k,0,0,300,420,16);k.fill();k.strokeStyle='#d2ac64';k.lineWidth=5;rr(k,10,10,280,400,10);k.stroke();
+function back(k){k.fillStyle='#0008';rr(k,4,8,300,420,16);k.fill();const bi=pic('back');if(bi){/* 그린 뒷면 그림이 있으면 그것을 씀 */k.save();rr(k,0,0,300,420,16);k.clip();cover(k,bi,0,0,300,420);k.restore();k.strokeStyle='#d2ac64';k.lineWidth=3;rr(k,1.5,1.5,297,417,15);k.stroke();return}k.fillStyle=lg(k,0,0,300,420,'#2b3554','#10162a');rr(k,0,0,300,420,16);k.fill();k.strokeStyle='#d2ac64';k.lineWidth=5;rr(k,10,10,280,400,10);k.stroke();
   k.lineWidth=2;rr(k,24,24,252,372,6);k.stroke();k.fillStyle='#d2ac64';k.beginPath();k.moveTo(150,130);k.lineTo(210,210);k.lineTo(150,290);k.lineTo(90,210);k.closePath();k.fill();
   k.fillStyle='#10162a';k.beginPath();k.moveTo(150,165);k.lineTo(184,210);k.lineTo(150,255);k.lineTo(116,210);k.closePath();k.fill()}
 
@@ -171,7 +171,7 @@ function spr(t,ax=.5,ay=.5){const s=new PIXI.Sprite(t);s.anchor.set(ax,ay);s._k=
 /* 한 번만 쓰고 버리는 텍스처를 가진 스프라이트: 내용(key)이 바뀌면 다시 그림 */
 function repaint(sp,key,w,h,res,paint){if(sp._key===key)return false;const old=sp._own;const t=canvasTex(w,h,res,paint);sp.texture=t;sp._k=t._k;sp.scale.set(t._k);sp._own=t;sp._key=key;if(old)old.destroy(true);return true}
 const CA={x:150/308,y:210/432}, FR=()=>DPR>=1.5?2:1.5;                                    // 카드 텍스처 안에서 카드 가운데의 위치, 카드 앞면 해상도
-const faceTex=c=>cached('f'+c.id,308,432,FR(),k=>face(k,c)), backTex=()=>cached('back',308,432,1,back);
+const faceTex=c=>cached('f'+c.id,308,432,FR(),k=>face(k,c)), backTex=()=>cached('back'+(pic('back')?1:0),308,432,1,back);load('back');load('bg_duel').then(()=>{try{bgKey=''}catch{}});
 const glowTex=()=>cached('glow',400,520,1,k=>{k.shadowColor='#fff';k.shadowBlur=26;k.strokeStyle='#fff';k.lineWidth=9;rr(k,47,47,306,426,18);k.stroke();k.shadowBlur=12;k.stroke()});
 const whiteTex=()=>cached('white',300,420,.5,k=>{k.fillStyle='#fff';rr(k,0,0,300,420,16);k.fill()});
 const swapTex=()=>cached('swap',300,420,1,k=>{k.fillStyle='#3a0a06b8';rr(k,0,0,300,420,16);k.fill();T(k,'교체',150,210,`900 58px ${SERIF}`,'#ff8a75','center','#000',8)});
@@ -414,8 +414,8 @@ function overlaysDraw(){const res=Math.min(2,SC*DPR);
     repaint(saySp,s.s+w,w,48,res,k=>{k.fillStyle='#000d';rr(k,2,2,w-4,44,10);k.fill();k.strokeStyle='#d2ac6488';k.lineWidth=1.5;k.stroke();T(k,s.s,w/2,25,fit(k,s.s,w-24,800,20,SANS),'#fff')});saySp.alpha=clamp(a,0,1);saySp.position.set(VW/2,L.sayY)}
   loadSp.visible=scene==='load';if(loadSp.visible){repaint(loadSp,'ld',300,60,res,k=>T(k,'불러오는 중…',150,30,`800 26px ${SERIF}`,'#f0e5cd','center','#000',5));loadSp.position.set(VW/2,VH/2)}}
 let bgKey='';
-function bgDraw(){const t=g&&scene==='duel'?g.terrain:null,key=[W,H,t&&t.id,g&&scene==='duel'?g.names:'',me].join();if(key===bgKey)return;bgKey=key;const c=t?COL[t.el]:null;
-  repaint(bgSp,key,256,256,1,k=>{k.fillStyle=rg(k,128,115,2,190,c?c[1]:'#2c3b5c',c?c[2]:'#0a0e19');k.fillRect(0,0,256,256);
+function bgDraw(){const t=g&&scene==='duel'?g.terrain:null,tb=pic('bg_duel'),key=[W,H,t&&t.id,g&&scene==='duel'?g.names:'',me,!!tb].join();if(key===bgKey)return;bgKey=key;const c=t?COL[t.el]:null;
+  repaint(bgSp,key,256,256,1,k=>{k.fillStyle=rg(k,128,115,2,190,c?c[1]:'#2c3b5c',c?c[2]:'#0a0e19');k.fillRect(0,0,256,256);if(tb&&!t){/* 탁자 그림 (256칸에 맞춰 눌러 그린 뒤 화면 크기로 늘림) */k.drawImage(tb,0,0,256,256);k.fillStyle='#070a1299';k.fillRect(0,0,256,256)}
     if(g&&scene==='duel'&&!t)for(const[i,y]of[[foe,.1],[me,.9]]){const e=COL[g.names[i]];k.fillStyle=rg(k,128,256*y,2,150,e[1]+'70',e[1]+'00');k.fillRect(0,0,256,256)}});bgSp.scale.set(W/256,H/256);
   const im=t&&cpic(t);terSp.visible=!!im;if(im){repaint(terSp,'t'+t.id,im.naturalWidth,im.naturalHeight,1,k=>{k.drawImage(im,0,0);k.fillStyle='#070a1288';k.fillRect(0,0,im.naturalWidth,im.naturalHeight)});terSp.anchor.set(.5);const s=Math.max(W/im.naturalWidth,H/im.naturalHeight);terSp.scale.set(s);terSp.position.set(W/2,H/2);terSp.alpha=.6}
   repaint(vigSp,'v',256,256,1,k=>{k.fillStyle=rg(k,128,128,70,185,'#0000','#000c');k.fillRect(0,0,256,256)});vigSp.scale.set(W/256,H/256)}

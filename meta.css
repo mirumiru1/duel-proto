@@ -143,3 +143,9 @@ nav button i{display:block;height:24px}nav button.on{color:#ffd76a!important;box
 @keyframes rise{from{transform:translateY(60px) scale(.5);opacity:0}60%{opacity:1}to{transform:scale(1.08)}}@keyframes quake{from{translate:-4px 0;rotate:-3deg}to{translate:4px 0;rotate:3deg}}
 @keyframes ringA{from{transform:scale(.2);opacity:0}70%{opacity:1}to{transform:scale(1.15);opacity:.9}}@keyframes boom{0%{opacity:0;transform:scale(.1)}35%{opacity:1}100%{opacity:0;transform:scale(1.2)}}
 @media (prefers-reduced-motion:reduce){.summon *,.flash.on,.pullbox.shake,.slot .rays,.slot.hint::after{animation:none!important}}
+
+/* v0.5 배경 그림 (그림이 없으면 아래 색만 보임) */
+#meta{background:linear-gradient(#0a0e1990,#0a0e19d0 55%,#070a12f0),url(img/bg_menu.webp) center top/cover no-repeat,#0a0e19;background-attachment:local,fixed,fixed}
+#meta[data-view=gacha]{background:linear-gradient(#0a0e19a8,#0a0e19d8 60%,#070a12f0),url(img/bg_gacha.webp) center top/cover no-repeat,#0a0e19;background-attachment:local,fixed,fixed}
+#meta[data-view=title]{background:linear-gradient(#0a0e1960,#0a0e19b0 70%,#070a12e8),url(img/bg_menu.webp) center top/cover no-repeat,#0a0e19}
+.packart.img{background:url(img/pack.webp) center/contain no-repeat}.packart.img canvas{display:none}
