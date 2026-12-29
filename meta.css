@@ -125,3 +125,21 @@ nav button i{display:block;height:24px}nav button.on{color:#ffd76a!important;box
 @keyframes pulse{50%{opacity:.35}}
 .slot.g1{filter:drop-shadow(0 0 6px #5fd47e)}.slot.g2{filter:drop-shadow(0 0 9px #5aa8ff)}.slot.g3{filter:drop-shadow(0 0 13px #d65ad0)}.slot.g4{filter:drop-shadow(0 0 10px #ffd24a) drop-shadow(0 0 16px #7ad4ff)}
 @media (prefers-reduced-motion:reduce){.tap{animation:none}}
+
+/* v0.5 뽑기 연출 */
+.pulls.ten{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;width:min(96vw,720px)}.pulls.one{grid-template-columns:min(62vw,260px)}
+.pullpanel{overflow:clip;max-width:760px!important;width:100%;background:radial-gradient(ellipse at 50% 30%,#1b2440,#070a12)!important}.pullbox{display:flex;flex-direction:column;gap:10px;align-items:center}.pullbox .hint{margin:0;text-align:center}
+.pullbox.shake{animation:shake .45s}@keyframes shake{10%,50%,90%{transform:translate(-5px,2px)}30%,70%{transform:translate(5px,-2px)}}
+.slot.hint::after{content:"";position:absolute;inset:-2px;border-radius:10px;box-shadow:0 0 14px 3px var(--g),0 0 4px 1px var(--g) inset;animation:glow 1.1s infinite alternate;pointer-events:none}@keyframes glow{from{opacity:.45}to{opacity:1}}
+.slot.open{animation:flip .5s both}@keyframes flip{0%{transform:rotateY(90deg) scale(1.25)}60%{transform:rotateY(0) scale(1.12)}100%{transform:none}}
+.slot .rays{position:absolute;left:50%;top:50%;width:230%;aspect-ratio:1;translate:-50% -50%;border-radius:50%;z-index:-1;background:repeating-conic-gradient(from 0deg,var(--g) 0 7deg,transparent 7deg 20deg);-webkit-mask:radial-gradient(circle,#000 20%,transparent 68%);mask:radial-gradient(circle,#000 20%,transparent 68%);opacity:.55;animation:spin 7s linear infinite;pointer-events:none}
+.slot.g4 .rays{background:repeating-conic-gradient(from 0deg,#ffd24a 0 6deg,transparent 6deg 14deg,#7ad4ff 14deg 19deg,transparent 19deg 28deg,#ff8ae0 28deg 33deg,transparent 33deg 42deg);opacity:.8}
+.slot.open{z-index:1}.slot.g3,.slot.g4{z-index:2}@keyframes spin{to{rotate:360deg}}
+.flash{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(circle,#fff 0,var(--g) 30%,transparent 75%);z-index:20}.flash.on{animation:flashA .7s ease-out}.flash.leg.on{animation:flashA 1.2s ease-out}@keyframes flashA{0%{opacity:.95}100%{opacity:0}}
+.summon{position:relative;width:min(80vw,340px);aspect-ratio:1;display:grid;place-items:center}
+.summon .sp{width:60%;animation:rise .95s cubic-bezier(.3,0,.2,1) both,quake .12s .35s 5 alternate}.summon .packart{height:auto;aspect-ratio:1;filter:drop-shadow(0 0 22px var(--g))}.summon .packart canvas{width:62%}
+.summon .ring{position:absolute;inset:6%;border-radius:50%;border:3px solid var(--c);box-shadow:0 0 30px var(--c),0 0 30px var(--c) inset;animation:ringA 1s ease-in both}.summon .r2{inset:18%;border-style:dashed;animation:ringA 1s ease-in both,spin 3s linear infinite}
+.summon .burst{position:absolute;inset:-60%;border-radius:50%;background:radial-gradient(circle,#fff 0,var(--g) 22%,transparent 62%);opacity:0;animation:boom .6s .95s ease-out both}
+@keyframes rise{from{transform:translateY(60px) scale(.5);opacity:0}60%{opacity:1}to{transform:scale(1.08)}}@keyframes quake{from{translate:-4px 0;rotate:-3deg}to{translate:4px 0;rotate:3deg}}
+@keyframes ringA{from{transform:scale(.2);opacity:0}70%{opacity:1}to{transform:scale(1.15);opacity:.9}}@keyframes boom{0%{opacity:0;transform:scale(.1)}35%{opacity:1}100%{opacity:0;transform:scale(1.2)}}
+@media (prefers-reduced-motion:reduce){.summon *,.flash.on,.pullbox.shake,.slot .rays,.slot.hint::after{animation:none!important}}
