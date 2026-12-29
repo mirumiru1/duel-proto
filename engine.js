@@ -35,10 +35,13 @@ function text(c){
   return o.join('. ')+(o.length?'.':'');
 }
 function rng(seed){let s=seed>>>0;return()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+/* v0.7: 지금 열어 둔 테마 (속성마다 1개). 나머지는 잠김 — 뽑기·시작 덱·상대 덱에 안 나옴. 여기에 이름을 더하면 열림 */
+const OPEN=['용암 돌격대','빙하 수비대','늑대 무리','거석 수호대','제국 포병대','맹세 기사단','묘지 일족'];
+const BON=(typeof process!=="undefined"&&process.env.BON||"2,4,12").split(",").map(Number),SL=typeof process!=="undefined"&&+process.env.SL||0,SC=typeof process!=="undefined"&&process.env.SC?+process.env.SC:6;
 const has=(u,k)=>u.c.k&&u.c.k.includes(k)||u.items.some(i=>i.up.k&&i.up.k.includes(k));
 class Game{
   constructor(d0,d1,seed,log,heroes){this.r=rng(seed);this.log=log||(()=>{});this.p=[d0,d1].map(d=>({life:LIFE,deck:this.shuffle(d.slice()),hand:[],field:[],ench:[],traps:[],grave:[],max:0,cost:0}));this.fired=[];this.p.forEach((p,i)=>{const e=heroes?heroes[i]:heroOf(i?d1:d0);p.hero=e&&HEROES[e]?{el:e,...HEROES[e]}:null;p.used=false});
-    this.terrain=null;this.turn=0;this.cur=0;this.win=null;this.uid=0;for(let i=0;i<2;i++)for(let k=0;k<5+i;k++)this.draw(i);}
+    this.terrain=null;this.turn=0;this.cur=0;this.win=null;this.uid=0;for(let i=0;i<2;i++)for(let k=0;k<(i?SC:5);k++)this.draw(i);if(SL){this.p[1].life+=SL;this.p[1].maxLife=LIFE+SL}}
   shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(this.r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
   draw(i){const p=this.p[i];if(!p.deck.length){this.end(1-i,'덱');return}const c=p.deck.pop();if(p.hand.length<MAXHAND)p.hand.push(c);else p.grave.push(c)}
   end(w,why){if(this.win===null){this.win=w;this.why=why}}
@@ -50,7 +53,7 @@ class Game{
   ap(u,i){let v=u.c.ap+u.ap+this.aura(u,i,'ap');for(const t of u.items)v+=t.up.ap||0;if(u.items.length&&has(u,'장비숙련'))v++;
     if(has(u,'무리'))v+=Math.min(3,this.p[i].field.filter(x=>x!==u&&x.c.el===u.c.el).length);return Math.max(0,v)}
   dp(u,i){let v=u.c.dp+u.dp+this.aura(u,i,'dp');for(const t of u.items)v+=t.up.dp||0;if(u.items.length&&has(u,'장비숙련'))v++;return Math.max(0,v)}
-  start(){const i=this.cur,p=this.p[i];this.turn++;p.max=Math.min(MAXCOST,p.max+1);p.cost=Math.max(0,p.max+(this.turn===2||this.turn===4?1:0)-(p.tax||0));p.tax=0;p.used=false;
+  start(){const i=this.cur,p=this.p[i];this.turn++;p.max=Math.min(MAXCOST,p.max+1);p.cost=Math.max(0,p.max+(BON.includes(this.turn)?1:0)-(p.tax||0));p.tax=0;p.used=false;
     for(const u of p.field){u.ready=true;u.hits=0;if(u.frozen>0){u.ready=false;u.frozen--}if(has(u,'재생'))u.hp=Math.min(u.max,u.hp+1)}
     this.draw(i);if(this.win!==null)return;
     for(const e of p.ench)for(const f of e.fx||[])if(f.t==='T')this.fx(f,i);
@@ -160,5 +163,5 @@ function think(g,i,level){level=level??1;const p=g.p[i],acts=[];
 function toClone(g,c,i,a){return a.play!==undefined||a.hero?a:{atk:c.p[i].field[g.p[i].field.indexOf(a.atk)],to:a.to?c.p[1-i].field[g.p[1-i].field.indexOf(a.to)]:null}}
 function doAct(g,i,a){return a.hero?g.hero(i,a.tg):a.play!==undefined?g.play(i,a.play,a.tg):g.attack(i,a.atk,a.to)}
 function aiTurn(g,level){const i=g.cur;for(let k=0;k<40&&g.win===null;k++){const a=think(g,i,level);if(!a||!doAct(g,i,a))break}}
-const api={Game,text,think,doAct,aiTurn,has,rng,TXT,LIFE,MAXCOST,MAXF,TARGET,RESO,THEMES,HEROES,heroOf};if(typeof module!=='undefined')module.exports=api;else root.Engine=api;
+const api={Game,text,think,doAct,aiTurn,has,rng,TXT,LIFE,MAXCOST,MAXF,TARGET,RESO,THEMES,OPEN,HEROES,heroOf};if(typeof module!=='undefined')module.exports=api;else root.Engine=api;
 })(this);
