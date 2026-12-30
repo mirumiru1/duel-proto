@@ -32,6 +32,8 @@ function text(c){
   if(c.up){const p=[];for(const s of['ap','dp','hp'])if(c.up[s])p.push(`${s.toUpperCase()} +${c.up[s]}`);if(c.up.k)p.push(...c.up.k);o.push(`장착한 유니트: ${p.join(', ')}`);}
   if(c.aura){const p=[];for(const s of['ap','dp'])if(c.aura[s])p.push(`${s.toUpperCase()} ${c.aura[s]>0?'+':''}${c.aura[s]}`);
     o.push(`${c.kind==='지형'?`양쪽의 ${c.el} 유니트`:c.aura.foe?'상대 유니트 전부':c.aura.el?`내 ${c.el} 유니트`:'내 유니트 전부'}: ${p.join(', ')}`);}
+  if(c.off)o.push(`양쪽의 ${c.el} 속성이 아닌 유니트: AP ${c.off.ap}`);   /* v1.3 지형: off = 그 속성이 아닌 유니트, tfx = 자기 턴 시작마다 */
+  if(c.tfx)o.push(c.tfx[0].a==='scorch'?`양쪽 모두 자기 턴 시작마다: ${c.el} 속성이 아닌 자기 유니트 전부에 피해 ${c.tfx[0].n}`:`양쪽 모두 자기 턴 시작마다, 자기 필드에 ${c.el} 유니트가 있으면: ${c.tfx.map(e=>TXT[e.a](e.n)).join(', ')}`);
   for(const e of c.fx||[])o.push((c.kind==='유니트'||e.t==='T'||e.t==='G'?TRG[e.t]+' ':'')+TXT[e.a](e.n));
   return o.join('. ')+(o.length?'.':'');
 }
@@ -50,7 +52,7 @@ class Game{
   end(w,why){if(this.win===null){this.win=w;this.why=why}}
   life(i,n){const p=this.p[i];p.life=Math.min(p.maxLife||LIFE,p.life+n);if(p.life<=0)this.end(1-i,'라이프')}
   aura(u,i,s){let v=0;if(u.c.th&&THEMES[u.c.th]&&THEMES[u.c.th].reso===s){let n=0;for(const x of this.p[i].field)if(x.c.th===u.c.th)n++;if(n>=RESO)v++}   /* 공명: 같은 속성 유니트 RESO장 이상이면 그 유니트들 AP +1 */
-    if(this.terrain&&this.terrain.el===u.c.el)v+=this.terrain.aura[s]||0;
+    if(this.terrain){const T=this.terrain,a=T.el===u.c.el?T.aura:T.off;if(a)v+=a[s]||0}
     for(const e of this.p[i].ench)if(e.aura&&!e.aura.foe&&(!e.aura.el||e.el===u.c.el))v+=e.aura[s]||0;
     for(const e of this.p[1-i].ench)if(e.aura&&e.aura.foe)v+=e.aura[s]||0;return v}
   ap(u,i){let v=u.c.ap+u.ap+this.aura(u,i,'ap');for(const t of u.items)v+=t.up.ap||0;if(u.items.length&&has(u,'장비숙련'))v++;
@@ -60,6 +62,9 @@ class Game{
     for(const u of p.field){u.ready=true;u.hits=0;if(u.frozen>0){u.ready=false;u.frozen--}if(has(u,'재생'))u.hp=Math.min(u.max,u.hp+1)}
     this.draw(i);if(this.win!==null)return;
     for(const e of p.ench)for(const f of e.fx||[])if(f.t==='T')this.fx(f,i);
+    const T=this.terrain;if(T&&T.tfx&&this.win===null){   /* v1.3 지형의 턴 효과: 양쪽 모두 자기 턴에 */
+      if(T.tfx[0].a==='scorch'){const l=p.field.filter(u=>u.c.el!==T.el);if(l.length){this.fired.push({i,c:T,terrain:1});for(const u of l)this.hurt(u,i,T.tfx[0].n)}}
+      else if(p.field.some(u=>u.c.el===T.el)){this.fired.push({i,c:T,terrain:1});for(const f of T.tfx)if(this.win===null)this.fx(f,i)}}
     for(const u of p.field.slice())for(const f of u.c.fx||[])if(f.t==='T'&&this.win===null)this.fx(f,i,u)}
   best(i,score){let b=null,s=-1e9;for(const u of this.p[i].field){const v=score(u);if(v>s){s=v;b=u}}return b}
   mute(u){const c=u.c;return(c.k||[]).length*2+(c.fx||[]).length*2.5+(c.coin?1.5:0)+Math.max(0,u.ap)+u.dp+(u.shield?1:0)}   /* 침묵으로 없어지는 값 */
@@ -143,7 +148,9 @@ function expect(g,i,u,t){const o=1-i,A=(x,j)=>g.ap(x,j)+(x.c.coin?x.c.coin.n*.5*
   const wt=g.worth(t,o),wu=g.worth(u,i);let sw=0;if(has(u,'휩쓸기')&&A(u,i))for(const x of g.sides(t,o)){if(x.shield){sw+=1;continue}const n=Math.max(1,Math.ceil(A(u,i)/2)-D(x,o));sw+=n>=x.hp?g.worth(x,o)+2:g.worth(x,o)*.5*n/x.hp}return sw+(a>=t.hp?wt+2:wt*.5*a/t.hp)-(b>=u.hp?wu:wu*.4*b/u.hp)+(t.shield?1:0)}
 function cardScore(g,i,c){const o=1-i,f=g.p[o].field,m=g.p[i].field;
   if(c.kind==='유니트')return 3+c.cost*2;if(c.kind==='함정')return 2.5+c.cost*1.5;if(c.kind==='아이템')return 2+c.cost*1.6;if(c.kind==='인첸트')return m.length>1||c.fx?3+c.cost*1.5:1;
-  if(c.kind==='지형'){const n=m.filter(u=>u.c.el===c.el).length-f.filter(u=>u.c.el===c.el).length;return n>0?3+n*2:-1}
+  if(c.kind==='지형'){const a=m.filter(u=>u.c.el===c.el).length,b=f.filter(u=>u.c.el===c.el).length;let s;
+    if(c.aura){const n=a-b;s=n>0?3+n*2:-1}else if(c.off||c.tfx[0].a==='scorch'){const n=(f.length-b)-(m.length-a);s=n>0?3+n*2:-1}else s=a&&!b?6:a&&b?1.5:-1;
+    if(g.terrain&&g.terrainBy===i&&g.terrain.el===c.el)s-=4;return s}   /* 내가 깐 내 속성 지형은 웬만하면 덮지 않음 */
   let s=0;for(const e of c.fx){if(e.t==='G')continue;let n=e.n||1;const t=TARGET.includes(e.a)?g.auto(e.a,n,i):null;if(e.a==='gravedmg'){n=Math.min(n,g.gu(i));s+=t&&n?(t.hp<=n&&!t.shield?g.worth(t,o)+2:Math.min(n,t.hp)*.8-1):-4;continue}
     if(e.a==='discard'){s+=g.p[o].hand.length?n*2.2:-3;continue}if(e.a==='toss'){s-=g.p[i].hand.length>n?n*1.6:6;continue}if(e.a==='raise'){s+=m.length<MAXF&&g.p[i].grave.some(x=>x.kind==='유니트'&&x.cost<=n)?5+n*.8:-6;continue}
     if(e.a==='dmg')s+=t?(t.hp<=n&&!t.shield?g.worth(t,o)+2:Math.min(n,t.hp)*.8-1):-3;else if(e.a==='dmgAll')s+=f.reduce((x,u)=>x+(u.hp<=n?g.worth(u,o):n*.8),0)-3;
