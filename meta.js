@@ -85,11 +85,11 @@ function showPulls(list,title,color){let left=list.length;const best=Math.max(..
   const fx=h('div','flash');
   const slots=list.map((p,i)=>{const gi=GR.indexOf(p.c.grade),e=h('button',{cls:'slot'+(gi>1?' hint':''),css:`--g:${GC(gi)}`,'aria-label':'카드 열기'},DUEL.backCanvas(.8));e.style.animationDelay=i*.07+'s';
     e.onclick=ev=>{if(e.classList.contains('open')){if(ev)zoom(p.c);return}e.classList.remove('hint');e.classList.add('open','g'+gi);e.replaceChildren(...(gi>2?[h('i','rays')]:[]),DUEL.cardCanvas(p.c,.8),h('span','badge',p.n>1?`보유 ${p.n}장`:'새 카드'));
-      DUEL.sfx(gi>3?'win':gi>1?'spell':'draw');if(gi>2){fx.style.setProperty('--g',GC(gi));fx.className='flash';void fx.offsetWidth;fx.className='flash on'+(gi>3?' leg':'');box.classList.remove('shake');void box.offsetWidth;box.classList.add('shake');if(navigator.vibrate)try{navigator.vibrate(gi>3?[60,40,120]:50)}catch{}}
+      DUEL.sfx('rev'+gi);if(gi>2){fx.style.setProperty('--g',GC(gi));fx.className='flash';void fx.offsetWidth;fx.className='flash on'+(gi>3?' leg':'');box.classList.remove('shake');void box.offsetWidth;box.classList.add('shake');if(navigator.vibrate)try{navigator.vibrate(gi>3?[60,40,120]:50)}catch{}}
       if(--left<1){ok.disabled=false;all.hidden=true}};return e});
   const box=h('div','pullbox',h('h2',null,title),h('p','hint',list.length>1?'카드를 눌러 한 장씩 여세요. 빛나는 뒷면은 레어 이상 · 연 카드를 다시 누르면 크게 봅니다':'카드를 눌러 여세요 · 연 카드를 다시 누르면 크게 봅니다'),h('div','pulls'+(list.length>5?' ten':list.length<2?' one':''),slots),all,ok);if(list.length<2)all.hidden=true;
   const intro=h('div',{cls:'summon',css:`--g:${GC(best)};--c:${color||'#ffd76a'}`},h('div','ring'),h('div','ring r2'),h('div','sp',packArt(color||'#ffd76a')),h('div','burst'));
-  save();openPop(intro,true);pop.onclick=null;DUEL.sfx('turn');setTimeout(()=>DUEL.sfx(best>2?'win':'spell'),950);
+  save();openPop(intro,true);pop.onclick=null;DUEL.sfx('pack');
   setTimeout(()=>{if(pop.firstChild!==intro)return;openPop([box,fx]);box.parentNode.classList.add('pullpanel')},1500)}
 
 /* ===== 화면 ===== */
@@ -102,7 +102,7 @@ function nav(){return h('nav',null,[['home','홈'],['decks','덱'],['gacha','뽑
   return h('button',{cls:TAB[view]===v?'on':'',on:()=>{DUEL.sfx('click');go(v)}},i,t)}))}
 let titled=false;
 function titleView(){const fan=h('div','fan');CARDS.filter(c=>c.grade==='전설'&&c.kind==='유니트').slice(3,8).forEach(c=>fan.append(DUEL.cardCanvas(c,.7)));
-  return h('section',{cls:'titlev',on:()=>{titled=true;DUEL.sfx('turn');render()}},h('p','over','카드 듀얼'),h('h1','title','일곱 번째 밤'),fan,h('p','tap','화면을 눌러 시작'),h('p','ver','시제품 v1.1'))}
+  return h('section',{cls:'titlev',on:()=>{titled=true;DUEL.sfx('turn');render()}},h('p','over','카드 듀얼'),h('h1','title','일곱 번째 밤'),fan,h('p','tap','화면을 눌러 시작'),h('p','ver','시제품 v1.2'))}
 function render(){$.dataset.view=titled?view:'title';if(!titled)return $.replaceChildren(titleView());if(!S.started)return $.replaceChildren(firstView());const f={home:homeView,duel:duelView,arena:arenaView,decks:decksView,deck:deckView,gacha:gachaView,fuse:fuseView,shop:shopView}[view]||homeView;$.replaceChildren(f(),nav());$.scrollTop=0}
 const top=ids=>ids.slice().sort((a,b)=>(BY[b].kind==='유니트')-(BY[a].kind==='유니트')||GR.indexOf(BY[b].grade)-GR.indexOf(BY[a].grade))[0];
 const cover=d=>{const id=top(d.ids);return id?DUEL.cardCanvas(BY[id],.62):h('div','empty','빈 덱')};
@@ -117,7 +117,7 @@ function homeView(){const d=S.decks[S.cur],ck=deckCheck(d),box=h('section','home
     h('button',{cls:'mode main',on:()=>{DUEL.sfx('click');go('duel')}},h('b',null,'일반 듀얼'),h('small',null,'상대와 난이도를 골라 한 판 · 카드와 조각을 얻음')),
     h('button',{cls:'mode',on:()=>{DUEL.sfx('click');go('arena')}},h('b',null,'대전장'),h('small',null,`갈수록 강해지는 상대와 연속 대결 · 최고 ${S.arena.best}층`)),
     h('button',{cls:'mode',off:true},h('b',null,'스토리'),h('small',null,'준비 중'))),
-  h('div','foot',btn(DUEL.mute?'소리 켜기':'소리 끄기',()=>{DUEL.toggleMute();render()},'ghost')));
+  h('div','foot',btn(DUEL.mute?'소리 켜기':'소리 끄기',()=>{DUEL.toggleMute();render()},'ghost'),btn(SND.music?'음악 끄기':'음악 켜기',()=>{SND.toggleMusic();render()},'ghost')));
   if(S.day!==today())setTimeout(dailyPop,50);return box}
 function decksView(){return h('section',null,head('덱'),h('p','hint',`덱은 ${M.slots}개까지 만들 수 있습니다. 출전 덱 하나로 대결합니다. 덱은 ${M.deckMin}~${M.deckN}장. 전설은 덱마다 유니트 1장 + 그 밖의 카드 1장까지 넣을 수 있습니다.`),
   h('div','decks',S.decks.map((d,i)=>{const ck=deckCheck(d),on=S.cur===i;return h('div','deckcard'+(on?' on':''),cover(d),h('b',null,d.name),h('span',{cls:ck.ok?'':'bad'},d.ids.length?ck.msg:'비어 있음'),on&&h('em',null,'출전 중'),
@@ -165,13 +165,13 @@ function deckView(){const d=S.decks[ui.slot],ck=deckCheck(d),cnt={};for(const i 
     HERO[ck.el]&&h('p','heroline',h('b',null,`영웅 ${HERO[ck.el].name}`),` ${HERO[ck.el].pow}(코스트 ${HERO[ck.el].cost}) — ${HERO[ck.el].d}`),
     h('div','row3',btn('출전 덱으로',()=>{S.cur=ui.slot;re();toast('이 덱으로 출전합니다')},'',S.cur===ui.slot),btn('자동으로 채우기',()=>{autoFill(d);re()},'',d.ids.length>=M.deckN),btn(ui.wipe?'정말 비울까요?':'비우기',()=>{if(ui.wipe){d.ids=[];ui.wipe=false}else ui.wipe=true;re()},ui.wipe?'warn':'',!d.ids.length)),
     h('div','curve',curve.map((n,i)=>h('div',null,h('i',{css:`height:${n/top*100}%`}),h('small',null,i===7?'8+':i+1)))),
-    h('div','mine',uniq.length?uniq.map(c=>h('button',{cls:'pill',css:`--c:${(DUEL.COL[c.el]||['#aaa'])[0]}`,on:()=>{d.ids.splice(d.ids.indexOf(c.id),1);DUEL.sfx('draw');re()}},h('i',null,c.cost),c.name,h('b',null,'×'+cnt[c.id]))):h('p','hint','아래 카드를 누르면 덱에 들어가고, 카드의 − 를 누르면 빠집니다.'))),
+    h('div','mine',uniq.length?uniq.map(c=>h('button',{cls:'pill',css:`--c:${(DUEL.COL[c.el]||['#aaa'])[0]}`,on:()=>{d.ids.splice(d.ids.indexOf(c.id),1);DUEL.sfx('remove');re()}},h('i',null,c.cost),c.name,h('b',null,'×'+cnt[c.id]))):h('p','hint','아래 카드를 누르면 덱에 들어가고, 카드의 − 를 누르면 빠집니다.'))),
     h('h3',null,`카드 (${total})`),
     h('div','chips',['전체',...EL,'무'].map(e=>elChip(e,v=>{ui.fEl=v;ui.page=0;re()},ui.fEl))),
     TH&&EL.includes(ui.fEl)&&h('div','chips',['전체',...THOF(ui.fEl)].map(e=>h('button',{cls:'chip'+(ui.fTh===e?' on':''),css:`--c:${DUEL.COL[ui.fEl][0]}`,on:()=>{DUEL.sfx('click');ui.fTh=e;ui.page=0;re()}},e==='전체'?'테마 전체':e))),
     h('div','chips',['전체',...GR].map(e=>h('button',{cls:'chip'+(ui.fGr===e?' on':''),css:DUEL.GRADE[e]?`--c:${DUEL.GRADE[e]}`:'',on:()=>{DUEL.sfx('click');ui.fGr=e;ui.page=0;re()}},e))),
     h('div','chips',['전체',...KIND].map(e=>elChip(e,v=>{ui.fKind=v;ui.page=0;re()},ui.fKind)),h('button',{cls:'chip'+(ui.own?' on':''),on:()=>{ui.own=!ui.own;ui.page=0;re()}},'가진 카드만'),h('button',{cls:'chip'+(ui.inDeck?' on':''),on:()=>{ui.inDeck=!ui.inDeck;ui.page=0;re()}},'덱에 든 카드만')),
-    h('div','grid',list.length?list.map(c=>{const why=canAdd(d,c);return cardEl(c,{dim:!!why&&!cnt[c.id],cls:cnt[c.id]?'in':'',badge:`덱 ${cnt[c.id]||0} · 보유 ${own(c.id)}`,minus:cnt[c.id]?()=>{d.ids.splice(d.ids.indexOf(c.id),1);DUEL.sfx('draw');re()}:null,on:()=>{if(why){toast(why);DUEL.sfx('no');return}d.ids.push(c.id);DUEL.sfx('draw');re()}})}):h('p','hint','조건에 맞는 카드가 없습니다.')),
+    h('div','grid',list.length?list.map(c=>{const why=canAdd(d,c);return cardEl(c,{dim:!!why&&!cnt[c.id],cls:cnt[c.id]?'in':'',badge:`덱 ${cnt[c.id]||0} · 보유 ${own(c.id)}`,minus:cnt[c.id]?()=>{d.ids.splice(d.ids.indexOf(c.id),1);DUEL.sfx('remove');re()}:null,on:()=>{if(why){toast(why);DUEL.sfx('no');return}d.ids.push(c.id);DUEL.sfx('add');re()}})}):h('p','hint','조건에 맞는 카드가 없습니다.')),
     pages>1&&h('div','pager',btn('‹',()=>{ui.page--;re()},'',ui.page<1),h('span',null,`${ui.page+1} / ${pages}`),btn('›',()=>{ui.page++;re()},'',ui.page>=pages-1)))}
 
 const packImg=new Image();packImg.src='img/pack.webp';

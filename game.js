@@ -57,18 +57,9 @@ const pic=n=>IM[n]&&IM[n].ok?IM[n].m:null, cpic=c=>c.pic?pic(c.id):null;
 const loadCards=cs=>Promise.all([...new Set(cs)].filter(c=>c.pic).map(c=>load(c.id)));
 
 /* ===== 효과음 (파일 없이 즉석에서 만듦) ===== */
-let AC=null,NB=null;const lastS={};
-function audio(){if(AC||opt.mute)return;try{AC=new(window.AudioContext||window.webkitAudioContext)();NB=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}catch{AC=null}}
-function tone(type,f0,f1,dur,vol,delay=0){const t=AC.currentTime+delay,o=AC.createOscillator(),a=AC.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+dur);
-  a.gain.setValueAtTime(vol*CFG.vol,t);a.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(a).connect(AC.destination);o.start(t);o.stop(t+dur+.03)}
-function noise(dur,vol,freq,delay=0){const t=AC.currentTime+delay,s=AC.createBufferSource(),f=AC.createBiquadFilter(),a=AC.createGain();s.buffer=NB;f.type='bandpass';f.frequency.value=freq;f.Q.value=.8;
-  a.gain.setValueAtTime(vol*CFG.vol,t);a.gain.exponentialRampToValueAtTime(.0001,t+dur);s.connect(f).connect(a).connect(AC.destination);s.start(t);s.stop(t+dur+.03)}
-const SFX={draw:()=>noise(.09,.5,2600),click:()=>tone('triangle',700,900,.05,.5),play:()=>{tone('sine',170,55,.18,1);noise(.12,.5,500)},spell:()=>{tone('sine',420,1100,.3,.6);tone('triangle',630,1500,.3,.3,.05)},
-  swing:()=>noise(.13,.45,1400),hit:()=>{noise(.16,1,900);tone('square',200,60,.14,.5)},face:()=>{tone('sine',120,38,.4,1);noise(.25,.8,300)},death:()=>{tone('sawtooth',280,45,.38,.5);noise(.3,.5,700)},
-  heal:()=>{tone('sine',520,780,.2,.5);tone('sine',780,1040,.22,.4,.1)},block:()=>tone('triangle',1300,900,.12,.6),freeze:()=>{tone('sine',1800,2400,.25,.35);noise(.2,.3,5000)},
-  coin:()=>{tone('sine',1500,1900,.09,.5);tone('sine',1900,2300,.12,.4,.08)},turn:()=>{tone('triangle',440,440,.14,.6);tone('triangle',660,660,.22,.6,.13)},foe:()=>{tone('triangle',330,330,.14,.5);tone('triangle',247,247,.22,.5,.13)},
-  win:()=>[523,659,784,1047].forEach((f,k)=>tone('triangle',f,f,.3,.7,k*.13)),lose:()=>[392,330,262,196].forEach((f,k)=>tone('triangle',f,f,.35,.7,k*.16)),no:()=>tone('square',150,110,.12,.35)};
-function sfx(n){if(opt.mute||!AC)return;const t=performance.now();if(t-(lastS[n]||0)<70)return;lastS[n]=t;try{SFX[n]()}catch{}}
+const lastS={},KS={마법:'spell',아이템:'item',인첸트:'enchant',지형:'terrain',함정:'trapset'};   /* 소리는 sound.js 가 만듦 */
+function audio(){if(window.SND)SND.init()}
+function sfx(n){if(opt.mute||!window.SND)return;const t=performance.now();if(t-(lastS[n]||0)<70)return;lastS[n]=t;SND.sfx(n)}
 
 /* ===== 2D 그리기 도구 (텍스처를 만들 때만 씀) ===== */
 function rr(k,x,y,w,h,r){k.beginPath();k.roundRect(x,y,w,h,r)}
@@ -216,12 +207,12 @@ async function afterMull(){const id=game,m=V.mull;if(!m||!g)return;V.mull=null;c
   if(idx.length){g.mulligan(me,idx);V.hand[me]=V.hand[me].filter((s,k)=>!m.set.has(k));sfx('swing')}
   const fi=g.p[foe].hand.map((c,k)=>c.cost>=5?k:-1).filter(k=>k>=0);if(fi.length){g.mulligan(foe,fi);V.hand[foe]=V.hand[foe].filter((s,k)=>!fi.includes(k))}
   reconcile();if(idx.length||fi.length)say(`나 ${idx.length}장, 상대 ${fi.length}장 교체`,1500);await wait(idx.length||fi.length?1100:300);if(id!==game)return;
-  g.start();reconcile();if(me===0){busy=false;bannerShow('내 턴','#ffd76a');sfx('turn')}else{bannerShow('상대가 먼저 시작합니다','#ff8a75');foeTurn(id)}}
+  g.start();reconcile();sfx('start');if(me===0){busy=false;bannerShow('내 턴','#ffd76a');sfx('turn')}else{bannerShow('상대가 먼저 시작합니다','#ff8a75');foeTurn(id)}}
 async function act(fn,o={}){const id=game,snap=[];for(const i of[0,1])for(const u of g.p[i].field)snap.push({u,hp:u.hp,sh:u.shield,fr:u.frozen});const lf=g.p.map(p=>p.life);
   const as=o.a&&V.units.get(o.a.uid);
   if(as){const ts=o.t&&V.units.get(o.t.uid),tp=ts||heroPos(o.life);as.top=true;sfx('swing');await tw(as,{ox:(tp.x-as.x)*.72,oy:(tp.y-as.y)*.72},CFG.lunge,x=>x*x);if(id!==game)return}
   fn();let hit=0;
-  for(const f of g.fired.splice(0)){const h=heroPos(f.i);V.casts.push({c:f.c,x:h.x,y:h.y,t:0});say(`함정 발동! ${f.c.name}`,1900);floatText(VW/2,L.mid,'함정 발동!','#d9a0ff',44);sfx('spell')}
+  for(const f of g.fired.splice(0)){const h=heroPos(f.i);V.casts.push({c:f.c,x:h.x,y:h.y,t:0});say(`함정 발동! ${f.c.name}`,1900);floatText(VW/2,L.mid,'함정 발동!','#d9a0ff',44);sfx('trap')}
   for(const s of snap){const sp=V.units.get(s.u.uid);if(!sp)continue;const d=s.u.hp-s.hp;
     if(d<0){floatText(sp.x,sp.y,''+d,'#ff5a45');sp.flash=1;burst(sp.x,sp.y,'#ffc38a',10-d*4);hit=Math.max(hit,-d)}
     else if(d>0){floatText(sp.x,sp.y,'+'+d,'#96ec8e');sfx('heal')}
@@ -231,7 +222,7 @@ async function act(fn,o={}){const id=game,snap=[];for(const i of[0,1])for(const 
   g.p.forEach((p,i)=>{const d=p.life-lf[i];if(!d)return;const h=heroPos(i);floatText(h.x+70,h.y-20,(d>0?'+':'')+d,d>0?'#96ec8e':'#ff5a45',58);
     if(d<0){V.hero[i].f=1;burst(h.x,h.y,'#ff6a50',28);hit=Math.max(hit,2-d);sfx('face')}else sfx('heal')});
   if(o.a)for(const u of[o.a,o.t])if(u&&u.c.coin&&u.heads!==undefined){const sp=V.units.get(u.uid);if(sp){floatText(sp.x,sp.y-L.fhOpp*.62,`코인 앞면 ${u.heads}/${u.c.coin.n}`,'#ffe09a',24);sfx('coin')}u.heads=undefined}
-  if(hit){V.shake=Math.min(20,5+hit*2);sfx('hit')}
+  if(hit){V.shake=Math.min(20,5+hit*2);sfx(hit>5?'hit2':'hit')}
   if(as){await wait(70);await tw(as,{ox:0,oy:0},CFG.back,easeOut);as.top=false;if(id!==game)return}
   reconcile();await wait(hit?CFG.hitWait:200);if(id!==game)return;if(g.win!==null)finish()}
 function needs(c){if(c.kind==='아이템')return'item';const f=(c.fx||[]).find(e=>TG.includes(e.a)&&(c.kind==='마법'||e.t==='S'));return f?(f.a==='buff'?'mine':'foe'):null}
@@ -239,7 +230,7 @@ function targets(){if(!sel||!g)return[];if(sel.t==='pow')return sel.side==='mine
   if(!n||(c.kind==='유니트'&&!sel.pin))return[];return n==='foe'?g.p[foe].field:n==='item'?g.p[me].field.filter(u=>u.items.length<2):g.p[me].field}
 function clearSel(){if(sel&&sel.t==='hand'){const s=V.hand[me][sel.k];if(s)s.drag=false}sel=null}
 async function use(k,tg){const id=game,c=g.p[me].hand[k],s=V.hand[me][k];busy=true;clearSel();
-  if(c.kind==='유니트'){V.spawn=s?{x:s.x,y:Math.min(s.y,L.rowMe+60)}:null;sfx('play')}else{V.casts.push({c,x:s?s.x:VW/2,y:s?s.y:VH-100,t:0});sfx('spell')}
+  if(c.kind==='유니트'){V.spawn=s?{x:s.x,y:Math.min(s.y,L.rowMe+60)}:null;sfx('play')}else{V.casts.push({c,x:s?s.x:VW/2,y:s?s.y:VH-100,t:0});sfx(KS[c.kind]||'spell')}
   await act(()=>g.play(me,k,tg));if(id!==game)return;busy=false}
 async function attack(u,t){const id=game;busy=true;clearSel();await act(()=>g.attack(me,u,t||null),{a:u,t,life:foe});if(id!==game)return;busy=false}
 /* 영웅 능력 (v0.6): 초상화 옆 버튼. 대상이 필요하면 고른 뒤 발동 */
@@ -247,12 +238,12 @@ function heroPress(){if(scene!=='duel'||V.modal||V.mull||busy||!g||g.cur!==me||g
   if(!g.canHero(me)){say(p.used?'영웅 능력은 한 턴에 한 번 씁니다':p.cost<H.cost?`코스트가 ${H.cost-p.cost} 모자랍니다`:H.a==='sprout'?'유니트는 5장까지 놓을 수 있습니다':H.a==='fort'?'내 유니트가 없습니다':'상대 유니트가 없습니다');sfx('no');return}
   const side=H.a==='fort'?'mine':(H.a==='dmg'||H.a==='freeze')&&g.p[foe].field.length?'foe':null,l=side==='mine'?g.p[me].field:g.p[foe].field;
   if(side&&l.length>1){clearSel();sel={t:'pow',side};say(`${H.pow}: ${side==='foe'?'상대':'내'} 유니트를 고르세요`,2400);return}heroUse(side?l[0]:null)}
-async function heroUse(tg){const id=game,H=g.p[me].hero,h=heroPos(me);busy=true;clearSel();sfx('spell');burst(h.x,h.y,COL[g.names[me]][0],26);say(`${H.pow} — ${H.d}`,1800);await act(()=>g.hero(me,tg));if(id!==game)return;busy=false}
+async function heroUse(tg){const id=game,H=g.p[me].hero,h=heroPos(me);busy=true;clearSel();sfx('hero');burst(h.x,h.y,COL[g.names[me]][0],26);say(`${H.pow} — ${H.d}`,1800);await act(()=>g.hero(me,tg));if(id!==game)return;busy=false}
 async function endTurn(){if(busy||!g||g.win!==null||g.cur!==me||scene!=='duel'||V.modal)return;clearSel();busy=true;sfx('click');foeTurn(game,true)}
 async function foeTurn(id,pass){busy=true;if(pass){bannerShow('상대 턴','#ff8a75');sfx('foe');await act(()=>g.next())}else reconcile();await wait(750);
   for(let k=0;k<40&&g&&id===game&&g.win===null;k++){const a=E.think(g,foe,level);if(!a)break;
-    if(a.play!==undefined){const c=g.p[foe].hand[a.play];if(c.kind==='함정'){say('상대가 함정을 깔았습니다',1500);sfx('draw');await wait(700)}else{V.reveal={c,t:0};sfx(c.kind==='유니트'?'play':'spell');await wait(CFG.reveal)}if(id!==game)return;V.reveal=null;V.spawn={x:VW/2,y:L.mid-40};await act(()=>E.doAct(g,foe,a))}
-    else if(a.hero){const H=g.p[foe].hero,h=heroPos(foe);say(`상대 영웅 능력: ${H.pow} — ${H.d}`,1900);sfx('spell');burst(h.x,h.y,COL[g.names[foe]][0],26);await wait(500);if(id!==game)return;await act(()=>E.doAct(g,foe,a))}
+    if(a.play!==undefined){const c=g.p[foe].hand[a.play];if(c.kind==='함정'){say('상대가 함정을 깔았습니다',1500);sfx('trapset');await wait(700)}else{V.reveal={c,t:0};sfx(c.kind==='유니트'?'play':KS[c.kind]||'spell');await wait(CFG.reveal)}if(id!==game)return;V.reveal=null;V.spawn={x:VW/2,y:L.mid-40};await act(()=>E.doAct(g,foe,a))}
+    else if(a.hero){const H=g.p[foe].hero,h=heroPos(foe);say(`상대 영웅 능력: ${H.pow} — ${H.d}`,1900);sfx('hero');burst(h.x,h.y,COL[g.names[foe]][0],26);await wait(500);if(id!==game)return;await act(()=>E.doAct(g,foe,a))}
     else await act(()=>E.doAct(g,foe,a),{a:a.atk,t:a.to,life:me});
     if(id!==game)return;await wait(CFG.foeGap)}
   if(!g||id!==game||g.win!==null)return;await act(()=>g.next());if(id!==game||g.win!==null)return;busy=false;bannerShow('내 턴','#ffd76a');sfx('turn')}

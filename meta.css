@@ -35,7 +35,7 @@ header h1{font-size:26px}header .wallet{grid-column:1/-1}
 .mode{display:flex;flex-direction:column;gap:2px;padding:16px 14px;border-radius:14px;border:1.5px solid #5b6a8c;background:linear-gradient(#222e52,#141c36);text-align:left}
 .mode b{font:900 24px "Noto Serif KR","Batang",serif}.mode small{color:#f0e5cdb0;font-size:13.5px}
 .mode.main{border-color:#ffd76a;background:linear-gradient(#4a3a14,#1f1a10);box-shadow:0 0 24px #ffd76a30}
-.foot{margin-top:18px}
+.foot{margin-top:18px;display:flex;gap:8px;justify-content:center}
 
 /* 카드 */
 .card{position:relative;cursor:pointer}.card canvas{display:block;width:100%;height:auto}
