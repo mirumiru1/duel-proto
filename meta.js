@@ -57,12 +57,12 @@ function deckEl(ids){const n={};for(const i of ids){const e=BY[i].el;if(e!=='무
 function deckCheck(d){const el=deckEl(d.ids),cnt={};for(const i of d.ids)cnt[i]=(cnt[i]||0)+1;
   if(d.ids.length<M.deckMin||d.ids.length>M.deckN)return{el,ok:false,msg:`${d.ids.length}장 — 덱은 ${M.deckMin}~${M.deckN}장입니다 (${d.ids.length<M.deckMin?M.deckMin-d.ids.length+'장 모자랍니다':'장수가 넘습니다'})`};
   for(const i in cnt){if(cnt[i]>own(i))return{el,ok:false,msg:`${BY[i].name}: 가진 것보다 많이 넣었습니다`}}
-  const nl=d.ids.filter(i=>BY[i].grade==='전설').length;if(nl>M.legend)return{el,ok:false,msg:`전설 카드는 덱에 ${M.legend}장만 넣을 수 있습니다 (지금 ${nl}장)`};
+  for(const u of[true,false]){const nl=d.ids.filter(i=>BY[i].grade==='전설'&&(BY[i].kind==='유니트')===u).length;if(nl>M.legend)return{el,ok:false,msg:`전설 ${u?'유니트':'카드(유니트 아님)'}는 덱에 ${M.legend}장만 넣을 수 있습니다 (지금 ${nl}장)`}}
   const tn={};for(const i of d.ids){const c=BY[i];if(c.kind==='유니트'&&c.th)tn[c.th]=(tn[c.th]||0)+1}const th=Object.keys(tn).sort((a,b)=>tn[b]-tn[a])[0],mix=Object.keys(tn).length;return{el,ok:true,msg:`${th||el} 중심${mix>1?' · 테마 '+mix+'개':''} · ${d.ids.length}장`}}
 /* 덱에 한 장 더 넣을 수 있는지. 안 되면 이유 */
 function canAdd(d,c){const n=d.ids.filter(i=>i===c.id).length,el=deckEl(d.ids);
   if(d.ids.length>=M.deckN)return`덱이 ${M.deckN}장으로 찼습니다. 뺄 카드의 − 를 먼저 누르세요`;if(n>=own(c.id))return own(c.id)?'가진 카드를 모두 넣었습니다':'아직 없는 카드입니다';
-  if(c.grade==='전설'&&d.ids.filter(i=>BY[i].grade==='전설').length>=M.legend)return`전설 카드는 덱에 ${M.legend}장만 넣을 수 있습니다. 넣어 둔 전설을 먼저 빼세요`;
+  if(c.grade==='전설'&&d.ids.filter(i=>BY[i].grade==='전설'&&(BY[i].kind==='유니트')===(c.kind==='유니트')).length>=M.legend)return`전설은 덱에 유니트 1장, 그 밖의 카드 1장만 넣을 수 있습니다. 넣어 둔 전설을 먼저 빼세요`;
   if(n>=M.cap[c.grade])return`${c.grade} 카드는 ${M.cap[c.grade]}장까지 넣을 수 있습니다`;return''}
 function autoFill(d){const el=deckEl(d.ids)||EL.slice().sort((a,b)=>cnt(b)-cnt(a))[0];function cnt(e){return CARDS.reduce((s,c)=>s+(c.el===e?own(c.id):0),0)}
   const tn={};for(const i of d.ids){const t=BY[i].th;if(t)tn[t]=(tn[t]||0)+1}for(const c of CARDS)if(c.th&&TH[c.th].el===el&&own(c.id))tn[c.th]=(tn[c.th]||0)+own(c.id)*.01;const th=Object.keys(tn).sort((a,b)=>tn[b]-tn[a])[0];   /* 덱에 가장 많은 테마(없으면 가장 많이 가진 테마)부터 채움 */
@@ -102,7 +102,7 @@ function nav(){return h('nav',null,[['home','홈'],['decks','덱'],['gacha','뽑
   return h('button',{cls:TAB[view]===v?'on':'',on:()=>{DUEL.sfx('click');go(v)}},i,t)}))}
 let titled=false;
 function titleView(){const fan=h('div','fan');CARDS.filter(c=>c.grade==='전설'&&c.kind==='유니트').slice(3,8).forEach(c=>fan.append(DUEL.cardCanvas(c,.7)));
-  return h('section',{cls:'titlev',on:()=>{titled=true;DUEL.sfx('turn');render()}},h('p','over','카드 듀얼'),h('h1','title','일곱 번째 밤'),fan,h('p','tap','화면을 눌러 시작'),h('p','ver','시제품 v1.0'))}
+  return h('section',{cls:'titlev',on:()=>{titled=true;DUEL.sfx('turn');render()}},h('p','over','카드 듀얼'),h('h1','title','일곱 번째 밤'),fan,h('p','tap','화면을 눌러 시작'),h('p','ver','시제품 v1.1'))}
 function render(){$.dataset.view=titled?view:'title';if(!titled)return $.replaceChildren(titleView());if(!S.started)return $.replaceChildren(firstView());const f={home:homeView,duel:duelView,arena:arenaView,decks:decksView,deck:deckView,gacha:gachaView,fuse:fuseView,shop:shopView}[view]||homeView;$.replaceChildren(f(),nav());$.scrollTop=0}
 const top=ids=>ids.slice().sort((a,b)=>(BY[b].kind==='유니트')-(BY[a].kind==='유니트')||GR.indexOf(BY[b].grade)-GR.indexOf(BY[a].grade))[0];
 const cover=d=>{const id=top(d.ids);return id?DUEL.cardCanvas(BY[id],.62):h('div','empty','빈 덱')};
@@ -119,7 +119,7 @@ function homeView(){const d=S.decks[S.cur],ck=deckCheck(d),box=h('section','home
     h('button',{cls:'mode',off:true},h('b',null,'스토리'),h('small',null,'준비 중'))),
   h('div','foot',btn(DUEL.mute?'소리 켜기':'소리 끄기',()=>{DUEL.toggleMute();render()},'ghost')));
   if(S.day!==today())setTimeout(dailyPop,50);return box}
-function decksView(){return h('section',null,head('덱'),h('p','hint',`덱은 ${M.slots}개까지 만들 수 있습니다. 출전 덱 하나로 대결합니다. 덱은 ${M.deckMin}~${M.deckN}장. 전설 카드는 덱마다 ${M.legend}장만 넣을 수 있습니다.`),
+function decksView(){return h('section',null,head('덱'),h('p','hint',`덱은 ${M.slots}개까지 만들 수 있습니다. 출전 덱 하나로 대결합니다. 덱은 ${M.deckMin}~${M.deckN}장. 전설은 덱마다 유니트 1장 + 그 밖의 카드 1장까지 넣을 수 있습니다.`),
   h('div','decks',S.decks.map((d,i)=>{const ck=deckCheck(d),on=S.cur===i;return h('div','deckcard'+(on?' on':''),cover(d),h('b',null,d.name),h('span',{cls:ck.ok?'':'bad'},d.ids.length?ck.msg:'비어 있음'),on&&h('em',null,'출전 중'),
     h('div','two',btn('꾸미기',()=>{ui.slot=i;go('deck')},'gold'),btn('출전',()=>{S.cur=i;save();render()},'',on||!ck.ok)))})))}
 function dailyPop(){if(S.day===today()||!pop.hidden)return;const n=S.dayN%7,[k,v]=M.daily[n];
@@ -185,7 +185,7 @@ function gachaView(){if(TH[ui.packTh].el!==ui.packEl)ui.packTh=THOF(ui.packEl)[0
   ban('#b58cff','카드 합성',`같은 등급 카드 ${M.fuse.커먼}~${M.fuse.에픽}장을 모아 한 등급 위 카드 1장으로`,null,btn('합성하러 가기',()=>go('fuse'),'gold')),
   ban('#ffb27a','코인 교환',`대결에서 이겨 모은 코인 ${M.coinCard}개에 카드 1장 · 지금 ${S.coin}개`,null,btn(`1장 · 코인 ${M.coinCard}`,()=>{if(S.coin<M.coinCard)return toast(`코인이 ${M.coinCard-S.coin}개 모자랍니다`);S.coin-=M.coinCard;showPulls(openPack(null,1),'코인 교환','#ffb27a')},'gold')),
   h('h3',null,'확률'),h('p','hint',`${GR.map(k=>k+" "+Math.round(r[k]*100)+"%").join(" · ")} · 10장 뽑기는 레어 이상 1장 보장`),
-  h('p','hint','전설은 속성마다 2장(유니트 1 · 그 밖 1)입니다. 테마 팩에서는 그 속성의 전설이, 전체 팩에서는 모든 전설이 나옵니다.'),h('p','hint',`전설 확정까지 ${P.pity-S.pity}장 · 같은 카드를 몇 장이든 모을 수 있고, 남는 카드는 합성 재료로 씁니다`),h('p','hint',`덱에는 같은 카드를 커먼·언커먼·레어 3장, 에픽 2장까지. 전설은 종류와 상관없이 1장`))}
+  h('p','hint','전설은 속성마다 2장(유니트 1 · 그 밖 1)입니다. 테마 팩에서는 그 속성의 전설이, 전체 팩에서는 모든 전설이 나옵니다.'),h('p','hint',`전설 확정까지 ${P.pity-S.pity}장 · 같은 카드를 몇 장이든 모을 수 있고, 남는 카드는 합성 재료로 씁니다`),h('p','hint',`덱에는 같은 카드를 커먼·언커먼·레어 3장, 에픽 2장까지. 전설은 유니트 1장 + 그 밖의 카드 1장`))}
 
 /* 합성: 같은 등급 카드 M.fuse장 → 한 등급 위(열린 카드 중 무작위) 1장. 전설은 재료로 못 씀 */
 function fuseView(){const g=ui.fuGr||(ui.fuGr='커먼'),need=M.fuse[g],up=GR[GR.indexOf(g)+1],mat=ui.mat||(ui.mat={}),tot=Object.values(mat).reduce((s,n)=>s+n,0);
